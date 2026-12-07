@@ -39,12 +39,16 @@ python -m pip install -r requirements.txt
 
 ## EXML decryption
 
-EXML files are JLR SDD diagnostic configuration files. Each file starts with
-this 8-byte magic header:
+EXML files are JLR SDD diagnostic configuration files. They are 3DES ciphertext
+in ECB mode. Their decrypted content is XML.
 
-```text
-F1 22 C4 66 2C 2B 2F F2
-```
+Do not use the ciphertext prefix as a file signature. Encrypted EXML files often
+begin with the bytes `F1 22 C4 66 2C 2B 2F F2`. That value is not a header. It is
+the 3DES-ECB encryption of the first 8 plaintext bytes, `<?xml ve`, and every
+EXML file starts with the same XML declaration. In ECB mode an identical
+plaintext block always produces an identical ciphertext block. Read the first
+block as a hint only. A file that starts with different bytes is not necessarily
+a different format; it can be a copy that was encrypted twice.
 
 Static analysis of `exml.exe` showed that the decrypt path uses Windows
 CryptoAPI with a 24-byte `CALG_3DES` key and ECB mode. The program reads and
