@@ -1,0 +1,111 @@
+VERSION ""
+
+NS_ : 
+	NS_DESC_
+	CM_
+	BA_DEF_
+	BA_
+	VAL_
+	CAT_DEF_
+	CAT_
+	FILTER
+	BA_DEF_DEF_
+	EV_DATA_
+	ENVVAR_DATA_
+	SGTYPE_
+	SGTYPE_VAL_
+	BA_DEF_SGTYPE_
+	BA_SGTYPE_
+	SIG_TYPE_REF_
+	VAL_TABLE_
+	SIG_GROUP_
+	SIG_VALTYPE_
+	SIGTYPE_VALTYPE_
+	BO_TX_BU_
+	BA_DEF_REL_
+	BA_REL_
+	BA_DEF_DEF_REL_
+	BU_SG_REL_
+	BU_EV_REL_
+	BU_BO_REL_
+	SG_MUL_VAL_
+
+BS_:
+
+BU_: EAS ABS PCM TCM
+
+BO_ 317318816 Height_Corners: 8 EAS
+ SG_ Height_RL : 15|8@0+ (1,0) [0|255] "counts" ABS
+ SG_ Height_RR : 31|8@0+ (1,0) [0|255] "counts" ABS
+ SG_ Height_FR : 47|8@0+ (1,0) [0|255] "counts" ABS
+ SG_ Height_FL : 63|8@0+ (1,0) [0|255] "counts" ABS
+
+BO_ 398524464 Compressor: 1 EAS
+ SG_ Compressor_State : 7|8@0+ (1,0) [0|255] "" ABS
+
+BO_ 399304352 EAS_Mode: 6 EAS
+ SG_ Target_Height : 15|8@0+ (1,0) [0|255] "counts" ABS
+ SG_ Mode : 31|8@0+ (1,0) [0|255] "" ABS
+
+BO_ 79820464 Pressure_Valve: 6 EAS
+ SG_ Instant_Pressure : 15|8@0+ (1,0) [0|255] "" ABS
+ SG_ Valve_Selector : 31|8@0+ (1,0) [0|255] "" ABS
+ SG_ Slow_Pressure : 39|16@0+ (1,0) [0|65535] "" ABS
+
+BO_ 398722224 EAS_Temp: 7 EAS
+ SG_ State : 7|8@0+ (1,0) [0|255] "" ABS
+ SG_ Temp_Value : 15|8@0+ (1,0) [0|255] "" ABS
+ SG_ Counter : 23|8@0+ (1,0) [0|255] "" ABS
+ SG_ Status : 55|8@0+ (1,0) [0|255] "" ABS
+
+BO_ 356841968 Wheel_Speeds: 8 ABS
+ SG_ WhlSpd_1 : 15|8@0+ (1,0) [0|255] "" PCM
+ SG_ WhlSpd_2 : 31|8@0+ (1,0) [0|255] "" PCM
+ SG_ WhlSpd_3 : 47|8@0+ (1,0) [0|255] "" PCM
+ SG_ WhlSpd_4 : 63|8@0+ (1,0) [0|255] "" PCM
+
+BO_ 397017056 Steering_Yaw: 8 ABS
+ SG_ Steer_Angle : 7|8@0+ (1,0) [0|255] "" PCM
+
+BO_ 277672432 Engine_Data: 8 PCM
+ SG_ RPM_raw : 47|16@0+ (1,0) [0|65535] "" ABS
+ SG_ Load_raw : 39|8@0+ (1,0) [0|255] "" ABS
+
+BO_ 397262704 Trans_Status: 8 TCM
+ SG_ Shift_State : 7|8@0+ (1,0) [0|7] "" PCM
+
+BO_ 198573552 Activity: 7 EAS
+ SG_ Activity : 15|8@0+ (1,0) [0|255] "" ABS
+
+VAL_ 399304352 Mode 0 "Idle" 96 "Settling" 101 "Levelling" ;
+
+CM_ SG_ 317318816 Height_RL "Rear-Left (driver rear, AUS). Normal ~202 at ride height";
+CM_ SG_ 317318816 Height_RR "Rear-Right (pass rear). Normal ~197";
+CM_ SG_ 317318816 Height_FR "Front-Right (driver front). Normal ~184";
+CM_ SG_ 317318816 Height_FL "Front-Left (pass front). FAULT: drops to 0x0D at rest. Normal ~214";
+CM_ SG_ 398524464 Compressor_State "0x24=off, 0x20=on";
+CM_ SG_ 399304352 Target_Height "EAS target height. Varies with height mode";
+CM_ SG_ 399304352 Mode "0x00=Idle, 0x60=Settling, 0x65=Active levelling with valves open";
+CM_ SG_ 79820464 Instant_Pressure "Rapidly-cycling pressure reading. 0-255 full range";
+CM_ SG_ 79820464 Valve_Selector "Valve/source: 0x00=idle, 0x01-0x65=valve routing active";
+CM_ SG_ 79820464 Slow_Pressure "Slow pressure. Stable ~11859 idle. Scaling unknown";
+CM_ SG_ 398722224 State "Discrete state: 0x10,0x18,0x20,0x28,0x80,0xF8";
+CM_ SG_ 398722224 Temp_Value "Temperature-related. Range 0x59-0x67";
+CM_ SG_ 398722224 Counter "Incrementing 0x02-0x03";
+CM_ SG_ 356841968 WhlSpd_1 "Wheel speed lane 1. 0=stopped. Scaling TBD";
+CM_ SG_ 356841968 WhlSpd_2 "Wheel speed lane 2";
+CM_ SG_ 356841968 WhlSpd_3 "Wheel speed lane 3";
+CM_ SG_ 356841968 WhlSpd_4 "Wheel speed lane 4";
+CM_ SG_ 397017056 Steer_Angle "Steering angle 8-bit. 0=straight. Right turn increases. Left TBD";
+CM_ SG_ 277672432 RPM_raw "u16be(b5:b6). Idle 0xC821 (~800 RPM /64). Verify with OBD PID 0C";
+CM_ SG_ 277672432 Load_raw "Engine load/MAP. ~100 idle, 57-140 driving";
+CM_ SG_ 397262704 Shift_State "3-bit transmission state. 0=P/N. Changes with driving events";
+CM_ SG_ 198573552 Activity "EAS activity. Changes during levelling events";
+
+BA_DEF_ "GenMsgCycleTime" INT 0 0;
+BA_DEF_DEF_ "GenMsgCycleTime" 0;
+BA_ "GenMsgCycleTime" BO_ 317318816 175;
+BA_ "GenMsgCycleTime" BO_ 398524464 90;
+BA_ "GenMsgCycleTime" BO_ 399304352 300;
+BA_ "GenMsgCycleTime" BO_ 79820464 38;
+BA_ "GenMsgCycleTime" BO_ 398722224 200;

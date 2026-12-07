@@ -1,1 +1,2 @@
 cryptography>=43
+pyserial>=3.5
