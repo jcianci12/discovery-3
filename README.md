@@ -4,9 +4,9 @@ Tools and reverse-engineering notes for the Land Rover Discovery 3 / LR3 (L319)
 diagnostic systems. The work targets the Ride Level Module (RLM) air suspension,
 the high-speed CAN bus, and the JLR SDD diagnostic application.
 
-This repository holds source code and research notes only. It does not hold
-JLR binaries, extracted archives, EXML data files, or vehicle captures. See
-[NOTICE.md](NOTICE.md).
+This repository holds source code, research notes, and CAN captures from the
+author's own vehicle. It does not hold JLR binaries, extracted archives, or EXML
+data files. See [NOTICE.md](NOTICE.md).
 
 Published article series: [TekOnline, Discovery 3 CAN Part 10](https://www.tekonline.com.au/discovery-3-can-part-10-exml-and-calibration/).
 
@@ -23,6 +23,7 @@ Published article series: [TekOnline, Discovery 3 CAN Part 10](https://www.tekon
 | `j2534/` | Pass-Thru (J2534) DLL sources: logger and CAN bridge |
 | `tools/` | Static analysis helpers and Ghidra scripts |
 | `docs/` | Decompile notes, capture status, and investigation records |
+| `captures/` | Real CAN captures from the vehicle, gzipped where large |
 
 ## Requirements
 

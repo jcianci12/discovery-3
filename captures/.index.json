@@ -1,0 +1,86 @@
+[
+  {
+    "file": "drive-to-bunnings.csv.gz",
+    "original_bytes": 46251192,
+    "repo_bytes": 5125797,
+    "sha256": "f26852ea0909c5b15cf993bbaa7387092807de27bbb985b62119683af1ade0e9"
+  },
+  {
+    "file": "drivehomefrombunnings.csv.gz",
+    "original_bytes": 87288886,
+    "repo_bytes": 9274904,
+    "sha256": "afc49deb7f65d207c4b1b25adff909cdd75bfe36599770ba79336ec7a0b22962"
+  },
+  {
+    "file": "parked-up-with-a-lift.csv.gz",
+    "original_bytes": 62656004,
+    "repo_bytes": 5783364,
+    "sha256": "20932a66a53eabbc9078bcc575aa671bbd07b8af61c3c28d931a4b2e95f76954"
+  },
+  {
+    "file": "drive-capture.txt.gz",
+    "original_bytes": 5377441,
+    "repo_bytes": 530176,
+    "sha256": "86c0672f4b01d1653e4fe356ba62d17324438f098a4c555bb033bc8e3555fd43"
+  },
+  {
+    "file": "drive-capture.asc.gz",
+    "original_bytes": 5551716,
+    "repo_bytes": 530883,
+    "sha256": "43978d133ea3e8dfde7d435adce597586f5afe733c5e24303c3d7ff2520874eb"
+  },
+  {
+    "file": "static-long.txt.gz",
+    "original_bytes": 3430224,
+    "repo_bytes": 243456,
+    "sha256": "61461fee850d3aa981a8fa57ace802b2630cda5393e82174e589cc5db379486d"
+  },
+  {
+    "file": "capture-lillygo-2026-06-11-1mbaud.txt.gz",
+    "original_bytes": 1161082,
+    "repo_bytes": 143386,
+    "sha256": "e381b3a2e3dc9862877a7a7de7dc0d8266acfb5767594ecb302cb8f1f4d76cd0"
+  },
+  {
+    "file": "gully-test.txt.gz",
+    "original_bytes": 674004,
+    "repo_bytes": 63196,
+    "sha256": "61a9a971b52facd4042743d962f6b4dc2f71ba81dbebe01093e80909d5e7c9f2"
+  },
+  {
+    "file": "normal-height.txt",
+    "original_bytes": 100957,
+    "repo_bytes": 100957,
+    "sha256": "6de749b7dc628012e4a6dc6ab4c61eca116ea862c96fdd66f42fa6b57da09f6c"
+  },
+  {
+    "file": "offroad-height.txt",
+    "original_bytes": 538655,
+    "repo_bytes": 538655,
+    "sha256": "9441ecbcbdc4ac163b7297086d0431935038ca7f31d88c69fb9223fdf0f710fe"
+  },
+  {
+    "file": "access-height.txt",
+    "original_bytes": 494790,
+    "repo_bytes": 494790,
+    "sha256": "c859e0848b7b2f1f721f5b695e689e889117516e522cd4443cecf1780a70cc91"
+  },
+  {
+    "file": "lowering-normal-to-access.txt",
+    "original_bytes": 133201,
+    "repo_bytes": 133201,
+    "sha256": "23de3b232d46d35beef5de4db95024a5a9d026a98ffc4971b2de045865c5d4f8"
+  },
+  {
+    "file": "lowering-offroad-to-normal.txt",
+    "original_bytes": 719331,
+    "repo_bytes": 719331,
+    "sha256": "c0e4b9203015b2de6a11c006339a661485ef296c871304666bf6f49a7c6f4579"
+  },
+  {
+    "file": "baseline-now.txt",
+    "original_bytes": 117439,
+    "repo_bytes": 117439,
+    "sha256": "52ccd24a2b3bad9e2491a75a53829ab85b2083f4e7abbcd4c9f5d54aa2e23b16"
+  }
+]
