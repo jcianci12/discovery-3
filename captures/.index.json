@@ -82,5 +82,11 @@
     "original_bytes": 117439,
     "repo_bytes": 117439,
     "sha256": "52ccd24a2b3bad9e2491a75a53829ab85b2083f4e7abbcd4c9f5d54aa2e23b16"
+  },
+  {
+    "file": "p0087-event-2026-12-19.csv.gz",
+    "original_bytes": 119021,
+    "repo_bytes": 10742,
+    "sha256": "6020441575886cee0e1b97ebf0dc203535b33b2daa150d3531d78ae7ad2e253f"
   }
 ]

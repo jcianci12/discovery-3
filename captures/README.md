@@ -91,3 +91,16 @@ vehicle, not a capture error.
 
 Open them in SavvyCAN with `can/rediscovery3.dbc` loaded. To work with them in
 Python, read the CSV directly. There is no dependency on a specific tool.
+
+
+## P0087 diagnostic event capture (19 December 2026)
+
+`p0087-event-2026-12-19.csv.gz` is the rolling logger capture around a P0087
+fault event on the same vehicle. It uses the rolling-capture CSV layout
+(`trigger_time, trigger_reason, segment, host_time, device_ms, id, dlc, data,
+flags, raw`), not the SavvyCAN layout above. It contains UDS requests/responses
+to the PCM at 29-bit address pair `0x18DA10F1` / `0x18DAF110` (DTC 19 02 FF,
+DIDs 1297/1298/168E, Mode 01 PIDs 0x23/0x0C). Frames: 631. Duration: about 75 s.
+Trigger: DTC P0087 status 0x2F at 16:06:24.646 local time.
+
+See `docs/P0087-DRIVE-CAPTURE-ANALYSIS-2026-12-19.md` for the decoded timeline.
