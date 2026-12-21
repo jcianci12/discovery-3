@@ -1,0 +1,12 @@
+# Fuel delivery trace, round 2
+- **Verified:** `FUN_00432910(param)` makes six components `0x7FA4FA..0x7FA504` from calibrated inputs; their saturated sum is `0x7FA506` (u16 requested-quantity domain; units/physical range not established).
+- **Verified:** mode 2 changes component `0x7FA4FC` and applies signed calibration correction to `0x7FA4FE`; other components are computed independently. `0x7FA7EC` state 0/0x40 forces total `0x7FA506=0`.
+- **Zero gate:** only runtime store found is `FUN_00417394` @`0x417420`; `0x7FA7EC=0x40` if `0x7FBEC7==0`, `0x7FBBED!=0`, `0x7FBC05!=0`, or compound `0x7F8940 && 0x7FD181 && !0x7FBC04`. Otherwise it sets `0x3F`/`0x15`, with an additional bit test in latter case.
+- **Fault relation:** writer conditions contain no explicit P0087/P2290 event/status/monitor state or hot-fuel cap input. No direct edge from event 0x2B / `0x7FBB00/01` or hot map `0x7FA520` to zero gate proven; indirect aliases remain possible.
+- **Verified consumer:** `0x7FA506` feeds rate/consumption logic and fuel-quantity-indexed maps in `FUN_00457D24`/`FUN_00458FA8`, which calculate rail-valve requests; these reach VCV/PCV PWM channels 7/5.
+- **Injector boundary:** round-2 direct D-form scan found `0x7FA506` loads in quantity accounting and rail-control routines, but did not identify injector pulse-width conversion or injector output channel. `FUN_00432910` computes requested total; no proof it is an actuator-reaching injection command or delivered fuel.
+- **Hot-fuel path:** proven torque limit -> `0x7FA920` -> torque/fuel maps -> quantity calculation is indirect demand reduction; no proven hot-temperature fuel-zero gate or injector timing edge.
+- **P0087 path:** monitor state `0x7FBD26..2A` branches inside rail request calculations; low-pressure report confirms valve endpoints are PCV/VCV only. Final selected request/PWM change and injection effect remain unresolved.
+- **DID 0x1412:** `0x7FBE38` descriptor is raw 16-bit without scale; live engine-off `00 00`. LaneB scan found no direct `r13`-relative halfword load/store, so producer, consumers, and relation to `0x7FA506` remain unknown.
+- **Next / evidence:** identify gate-input producers and injection scheduler/output map; resolve `0x7FBE38` with full references. Evidence: `dec_432910_th3.c`, `laneA\dec_417420_a21.c`, `round2_scan.py`, low-pressure/valves reports.
+- SHA-256 rechecked: `7f1d64009fc81a0bb6389820094a9217bc7a424c303c787c6afefe91e42a2b1d`; offline/read-only, no PCM/vehicle/email writes.

@@ -1,0 +1,13 @@
+# Fuel-supply valve trace — 2026-12-21
+- Offline static analysis; no vehicle/network/PCM writes. Image SHA-256 verified: `7f1d64009fc81a0bb6389820094a9217bc7a424c303c787c6afefe91e42a2b1d`.
+- Strongest fact: periodic `FUN_00461ec0` calls `FUN_00457648`, `FUN_00457D24`, `FUN_00458FA8`, then `FUN_0045710C`; `0x7FA46C = sat_sub(0x7FA4AA target, 0x7FA4AE sensor)`.
+- Pressure error enters both valve-control computations: `FUN_00457D24` reads `0x7FA46C` (`r13-0x5B84`) in its pressure-indexed logic; `FUN_00458FA8` also reads it for its pressure-indexed control/rate path.
+- Requests: `0x7FA472` (`r13-0x5B7E`) is VCV path -> final `0x7FA452` -> PWM 7; `0x7FA486` (`r13-0x5B6A`) is PCV path -> final `0x7FA454` -> PWM 5.
+- Both functions contain calibration lookups, hysteresis/state, bounds, and slew/rate logic; pressure error is not a simple direct duty mapping. Selector calibration chooses `0x028F` / `0x0000` in normal writer branches, then later state/rate/override stages transform selected values.
+- `FUN_00457D24` VCV request includes target/sensor-indexed tables and temp additive `d480`; at hot input, additive can rise to 3277 counts. `FUN_00458FA8` PCV request uses pressure-error-indexed tables and temp factors `d514`/`d4fc`; documented calibration outputs rise with temperature.
+- Low-rail sign: target > actual makes `0x7FA46C` positive. This enters both control laws, but **physical valve movement direction cannot be proven** from these decompiles; neither electrical PWM polarity nor hydraulic effect is established. No defensible expected duty delta in bar/counts.
+- `FUN_0045710C` maps request/override values to final outputs; overrides are `0x7F8A46` + flag `0x7F8A48` for PCV, and `0x7F8A42` + flag `0x7F8A44` for VCV. Writer locations for these RAM values/flags remain unresolved.
+- P0087/P2290 monitor consumes pressure error separately via `FUN_0044E630`; it qualifies event `0x2B`, then status/reaction flags `0x7FBB00/01` are set/used. No proven edge from these flags to valve override or final duty selection.
+- Evidence: `dec_457648.c`, `dec_457d24.c`, `dec_458fa8.c`, `dec_writer.c`, `B5_P0087_EVENT_TO_REPORT_TRACE.md`, `FUELTEMP-DERATE-OUTPUT-2026-12-21.md`; primary trace `docs/operations/vehicles/discovery-3/FM...`.
+- Unresolved: override writers; exact active selector/state values; lookup descriptor contents/scales for both control laws; whether increasing/decreasing numeric request opens either valve; any DTC-to-duty reaction.
+- Next: resolve override writers with full Ghidra xrefs and trace `FUN_00426c9c`/PWM channel polarity plus actuator hydraulic sign; then quantify controller response without claiming physical direction absent evidence.

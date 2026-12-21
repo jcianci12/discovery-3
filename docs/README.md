@@ -19,6 +19,7 @@
 - OBD PID `0x23` path proves the scale: normalized `0..65535` maps to approximately `0..2000 bar` through converter `out = (in * 625) >> 11` and standard `0.1 bar/bit` scaling.
 - Target map candidates: state-2/idle-like path uses D564 (RPM-like x temperature-like axis, values ~244-444 bar); state-8/driving path uses the `FUN_00459D70` torque/RPM map family (~244-1945 bar normalized). State 4 holds the current target.
 - Fuel temperature has no direct input to P0087 event `0x2B`; `0x7FBE92` is a separate temperature-like QADC input and feeds event `0x31`. Indirect torque-cap influence remains caveated.
+- Fuel-supply side: valve request/override mapping (`0x7FA472` VCV/PWM7, `0x7FA486` PCV/PWM5; overrides `0x7F8A46/48` VCV, `0x7F8A42/44` PCV); requested injection quantity `0x7FA506` from six `FUN_00432910` components with zero gate `0x7FA7EC`; low-pressure pump relay circuit identified at SDD PCM086 J4, firmware command path unresolved.
 - Offline target simulators are in [`tools/pcm_target_sim/`](../tools/pcm_target_sim/): `pcm_target_select.py` (D564 base/selector structure) and `pcm_target_driving.py` (eight 16x16 driving map component lookups). Both self-test with `PCM_IMAGE=path\to\NNV505100.bin`; unresolved runtime state is reported as `UNKNOWN`.
 
 ## Earlier PCM analysis

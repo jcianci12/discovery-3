@@ -1,0 +1,12 @@
+# Low-pressure fuel supply trace, round 2
+- Scope/integrity: offline read-only; `NNV505100.bin` SHA-256 verified unchanged: `7f1d64009fc81a0bb6389820094a9217bc7a424c303c787c6afefe91e42a2b1d`.
+- DID `0x1412` descriptors at `0xAE1B8/0xAE770` still map 2 raw bytes to `0x7FBE38`; Ghidra xrefs and full-image D-form scan find no direct code reference/store.
+- Inferred boundary: indirect/pointer access may evade direct xrefs; `0x7FBE38` producer, physical units, and consumers remain unresolved.
+- Distinct fuel quantity: `FUN_00432910` builds requested injection quantity at `0x7FA506`; no evidence equates it with DID `0x1412`/`0x7FBE38`.
+- SDD unqualified snapshot DID `0x041F` names “Fuel pump control b (low pressure) - Desired” (1 byte), but full-image scan finds no `04 1F` descriptor in known DID tables `0xAE000–0xAEEFF`; applicability to this PCM is unproven.
+- SDD PCM086 identifies fuel-pump-relay circuit faults and probes PCM connector A pin J4 against engine-compartment-fusebox pin 19; it names ECM open-circuit and relay faults, supporting a PCM relay-signal circuit, not its software command logic.
+- Firmware generic outputs exceed PWM5/7: `FUN_0041AFB0` dispatches channel-table entries to `FUN_00426C9C`, `FUN_00426EEC`, or `FUN_00426A84`; `FUN_000884F8` invokes output channels 3, 10, `0x12`, `0x13`, and `0x10`.
+- No recovered channel-table label links those channels to fuel pump, relay, or filter heater; no proven ignition/run, stall, crash, or P0087 pump-cutoff branch.
+- P0087 event `0x2B` publishes monitor/DTC and reaction flags; known downstream candidate paths affect rail request/VCV/PCV logic, with no proven edge to relay-channel calls or heater output.
+- Unresolved: indirect access to `0x7FBE38`, low-pressure DID runtime support, J4 command owner/code path, output-channel identities, and P0087/P2290 pump reaction.
+- Next proof: resolve all uses of `0x7FBE38` through DID-handler/table indirection; decode output-channel table `0x40BC38/0x40BC3A` and trace PCM086 J4 driver/state gates against fuel-pump/heater labels.

@@ -1,0 +1,13 @@
+# Fuel-supply valve trace, round 2
+- **Verified:** image SHA-256 unchanged: `7f1d64009fc81a0bb6389820094a9217bc7a424c303c787c6afefe91e42a2b1d`; offline/read-only.
+- **Strongest new fact:** corrected r13 opcode scan finds only reads of `0x7F8A42/44/46/48` in code; no direct `sth/stb` writer exists in image.
+- `FUN_0045710C`: flag `0x7F8A48` selects value `0x7F8A46` into `0x7FA452` (VCV/PWM7); flag `0x7F8A44` selects `0x7F8A42` into `0x7FA454` (PCV/PWM5). This corrects prior report’s override-to-valve assignment.
+- Normal selectors `0x8441C6=1`, `0x843F0A=1` select calibration words `0x028F` and `0x0000` for VCV and PCV request setup; these are pre-rate/state/override inputs, not proven final duty percentages.
+- `0x7FBD26..2A` map to `r13-0x42CA..0x42C6`; raw scan shows stores in init and `FUN_00457D24`, not `FUN_0044E630`. Thus they are controller-local state bytes, **not demonstrated P0087/P2290 event status**.
+- `FUN_0044E630` writes event/reaction bits at `0x7FBB00/01` (`r13-0x44F0/-0x44EF`); these bytes are not directly read by `FUN_00457D24`, `FUN_00458FA8`, or `FUN_0045710C`. No proven event-to-override/final-PWM edge.
+- In `FUN_00457D24`, `0x7FBD27` gates an alternate branch (`0x42C9`); `0x7FBD26` (`0x42CA`) gates a later computed clamp term. `0x7FBD2A` resets internal history arrays; these are state/limiting effects, but no calibrated delta attributable to a P0087 event is established.
+- P0087/P2290 event 0x2B is qualified from `0x7FA46C` by `FUN_0044E630`; selected DTC codes are P0087/P117D/P2290. Monitor records/flags do not prove valve request changes.
+- **Direction unresolved:** numeric request goes through `FUN_00426C9C` to PWM channel 5/7 after `>>3 <<2`; no verified driver polarity, solenoid current relation, or hydraulic response. Need verified circuit/driver schematic and valve hydraulic specification.
+- Evidence: `luna2_scan_refs.py`, `dec_writer.c`, `dec_457d24.c`, `dec_458fa8.c`, `rail_44e630.c`, `B5_P0087_EVENT_TO_REPORT_TRACE.md`; see prior valve and delivery reports.
+- **Unresolved:** source for externally written override RAM/flags (possibly outside this image); exact runtime selectors/state; physical valve direction; calibrated magnitude of state-selected request changes.
+- **Next:** identify external interface/writer for `0x7F8Axx`, then validate channel driver and valve polarity from hardware documentation; avoid treating state-byte correlation as DTC actuator proof.

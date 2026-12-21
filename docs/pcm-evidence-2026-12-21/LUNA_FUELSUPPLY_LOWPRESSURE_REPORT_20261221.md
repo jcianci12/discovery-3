@@ -1,0 +1,12 @@
+# Low-pressure fuel supply trace
+- Scope: offline/read-only; image SHA-256 verified `7f1d64009fc81a0bb6389820094a9217bc7a424c303c787c6afefe91e42a2b1d`.
+- Verified: DID `0x1412` descriptor at ROM `0xAE1B8` / `0xAE770` maps 2 bytes to RAM `0x7FBE38`; DID response is raw, descriptor carries no scaling.
+- Verified: live DID `0x1412` returned `00 00` engine-off; its runtime producer, units, and consumers remain unresolved (no direct r13-relative `lhz`/`sth` match found in simple scan).
+- Verified: PCV `0x7FA454` -> PWM channel 5 and VCV `0x7FA452` -> PWM channel 7 via `FUN_0045710c` and generic output functions; these are high-pressure rail valves, not evidence of lift-pump control.
+- SDD snapshot names include low-pressure pump desired DID `0x041F` and candidate rail-sensor DIDs `0x1670/0x1671`, but no `0x041F` descriptor or candidate `0x1670` descriptor appeared in scanned firmware DID-table windows.
+- Verified sensor route is high-pressure/QADC candidate only: logical channel `0x17` -> normalized RAM `0x7FA4AE`; no low-pressure sensor identity established.
+- Bounded absence: reviewed known output channel/PWM route and DID rows; no proven low-pressure pump relay/GPIO driver, enable/stall/crash cutoff, or filter-heater output found. This does not prove PCM lacks one.
+- P0087 event `0x2B` consumes target-minus-sensor error and publishes DTC/reaction flags; no proven edge from that event to a low-pressure pump relay or heater.
+- Inferred: relay pinpoint PCM086 (“fuel pump relay circuit”) may concern a monitored circuit, but does not identify which module drives the relay or establish PCM output control.
+- Unresolved: `0x7FBE38` producer/path/scale, low-pressure sensors/actuators, relay ownership, and P0087/P2290 pump reaction.
+- Next proof: trace complete xrefs/writers/readers for `0x7FBE38`, inspect SDD PCM086 pinpoint wiring/module assignments, and map all GPIO/output channels plus their callers to pump-relay state logic.
