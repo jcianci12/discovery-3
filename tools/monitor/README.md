@@ -32,6 +32,12 @@ options with `python tools/monitor/rolling_capture.py --help`. `--poll-pcm`,
 `--poll-live`, and `--poll-fuel` send diagnostic requests. Use only when
 authorized and safe. Do not use while the vehicle moves.
 
+With `--poll-fuel` enabled, the monitor also polls DID `4926` (temperature-like
+byte used by the D564 map) and shows `Calc rail SP (D564 base est.)` alongside
+actual `Rail pressure PID 0x23`. This is the state-2/idle D564 base-map
+estimate, not the final selected rail target: correction maps and runtime
+selector state are unresolved.
+
 Run `Start-D3-Monitor.cmd --check` to check Python imports and display monitor
 help without opening a serial port.
 

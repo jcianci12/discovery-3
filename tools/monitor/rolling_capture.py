@@ -51,9 +51,103 @@ DTC_SERVICES = {0x43, 0x47, 0x4A, 0x59}  # OBD modes 03/07/0A positive, UDS 0x59
 #   1297 pressure control valve % (2 bytes, raw*100/65535)
 #   1298 volume control valve % (2 bytes, raw*100/65535)
 #   168E fuel rail temperature before FMEM (1 byte, raw*1.111111-144 C)
+#   4926 temperature-like byte 0x7FBE93 -> used by D564 map axis (1 byte)
 # Rejected with 7F 22 31: 03C2, 03C3, 03DC, F423, 0376, 0377, 1670, 12D4,
 # 0324, 041F, F40A, 12D5, 12D3.
-FUEL_DIDS = ["1297", "1298", "168E"]
+FUEL_DIDS = ["1297", "1298", "168E", "4926"]
+
+# NNV505100 D564 base map (0x84A480), axes 0x840A06 (RPM) x 0x840F53
+# (temperature-like 0x7FBE92). Used by the state-2/idle target candidate.
+# This is a base-map estimate only: correction maps and final selector state
+# are still unresolved, so the final rail target can be higher/lower.
+D564_AXIS_RPM = (250, 300, 400, 600, 800, 900, 1000)
+D564_AXIS_TEMP = (20, 25, 30, 35, 40, 45, 50, 55, 60, 70, 90, 130)
+D564_CELLS = (
+    (
+        14563,
+        14563,
+        14563,
+        14563,
+        14563,
+        14563,
+        14563,
+        14563,
+        14563,
+        14563,
+        14563,
+        14563,
+    ),
+    (
+        14200,
+        14200,
+        14200,
+        14200,
+        14200,
+        14200,
+        14200,
+        14200,
+        14200,
+        14200,
+        14200,
+        14200,
+    ),
+    (
+        14200,
+        14200,
+        14200,
+        14200,
+        14200,
+        14200,
+        14200,
+        14200,
+        14200,
+        14200,
+        14200,
+        14200,
+    ),
+    (
+        13447,
+        13107,
+        12926,
+        12743,
+        12561,
+        12379,
+        12197,
+        12014,
+        11833,
+        11651,
+        11469,
+        11287,
+    ),
+    (12347, 11914, 11393, 10774, 10074, 9747, 9330, 8908, 8823, 8713, 8580, 8422),
+    (11818, 11408, 10857, 10149, 9369, 9002, 8622, 8391, 8190, 8041, 8010, 8010),
+    (11833, 11476, 10864, 9799, 9077, 8667, 8369, 8108, 8010, 8010, 8010, 8010),
+)
+
+
+def _interp_u16(x, axis, vals):
+    x = min(max(x, axis[0]), axis[-1])
+    if x <= axis[0]:
+        return vals[0]
+    if x >= axis[-1]:
+        return vals[-1]
+    i = next(i for i in range(len(axis) - 1) if axis[i] <= x <= axis[i + 1])
+    frac = ((x - axis[i]) << 16) // (axis[i + 1] - axis[i])
+    delta = vals[i + 1] - vals[i]
+    mag = abs(delta) * frac
+    step = (mag >> 16) + ((mag >> 15) & 1)
+    return vals[i] + (step if delta >= 0 else -step)
+
+
+def calc_d564_setpoint_bar(rpm, temp_like):
+    """Return D564 base-map pressure estimate in bar, or None without inputs."""
+    if rpm is None or temp_like is None:
+        return None
+    # Internal RPM 0x7FA9AA is in rpm; OBD/CAN RPM is already converted to rpm.
+    rows = [_interp_u16(temp_like, D564_AXIS_TEMP, row) for row in D564_CELLS]
+    norm = _interp_u16(rpm, D564_AXIS_RPM, rows)
+    return norm * 625.0 / 20480.0
+
 
 QUIET = False
 
@@ -295,7 +389,8 @@ def main():
         metavar="SECONDS",
         help=(
             "actively poll PCM fuel DIDs via UDS 22 (PCV 1297, VCV 1298, "
-            "fuel temp 168E) every SECONDS"
+            "fuel temp 168E, temp-like 4926) every SECONDS; 4926 feeds the "
+            "D564 calculated setpoint estimate"
         ),
     )
     ap.add_argument(
@@ -359,6 +454,7 @@ def main():
         "pcv16_pct": None,
         "vcv16_pct": None,
         "fuel_temp_c": None,
+        "temp_like": None,
         "cool_raw": None,
         "comp": None,
         "trans": None,
@@ -406,6 +502,17 @@ def main():
         engine.add_row(
             "Rail pressure PID 0x23",
             f"{rail / 1000:.1f} bar" if rail is not None else "--",
+            "",
+        )
+        calc_sp = calc_d564_setpoint_bar(rpm, tele.get("temp_like"))
+        engine.add_row(
+            "Calc rail SP (D564 base est.)",
+            f"{calc_sp:.1f} bar" if calc_sp is not None else "--",
+            "",
+        )
+        engine.add_row(
+            "Temp-like DID 4926",
+            str(tele.get("temp_like")) if tele.get("temp_like") is not None else "--",
             "",
         )
         vcv16 = tele.get("vcv16_pct")
@@ -712,6 +819,8 @@ def main():
                                 )
                             elif did == "168E" and body:
                                 tele["fuel_temp_c"] = body[0] * 1.111111 - 144.0
+                            elif did == "4926" and body:
+                                tele["temp_like"] = body[0]
                     # active PCM UDS multi-frame DTC response (0x18DAF110)
                     if args.poll_pcm > 0 and f["id"] == "18DAF110" and f["data"]:
                         d = f["data"]
