@@ -1,0 +1,11 @@
+# Torque plausibility / monitoring — 2026-12-21
+- **Verified:** image SHA-256 remains `7f1d64009fc81a0bb6389820094a9217bc7a424c303c787c6afefe91e42a2b1d`; analysis offline/read-only.
+- True r13 refs: `0x7F9DA2` read at `0x465668..0x465ADC`; `0x7FA93C` at `0x4481E4/1F8, 0x42C214`; `0x7FA920` has broad consumers, including final arbitration/fuel-demand paths.
+- `FUN_004481C4` generates `0x7F9DA2` from `0x7FA93C` plus slew/hysteresis state and calibrated bounds; it is request conditioning, not proof of delivered-torque measurement.
+- **Strongest fact:** `FUN_004655C0` compares `0x7F9DA2` (`r13-0x624E`) against `0x7FA916` (`r13-0x56DA`) and `0x7FB740` (`r13-0x48B0`), with directional flags and saturating persistence counters (calibration-controlled).
+- Direction is asymmetric: branches test `<` and `>=` independently; counter paths exist, but their physical labels, threshold values/timebase, and demanded-vs-delivered meaning remain unverified.
+- Decompile of `FUN_004655C0` showed no `FUN_00468CBC` call; no direct link from this comparison to an event/DTC or torque cut was established.
+- P0087 event evidence already verifies event `0x2B` -> P0087/P117D/P2290; no torque-mismatch code identified in that event path or cited table.
+- DTC-table result is bounded: did not identify a torque-monitor P-code; SDD XML name/description scan was not available in searched project folders.
+- **Inferred:** logic is torque-request transition/limit management and possibly plausibility gating; cannot call it a requested-vs-delivered torque fault monitor from current evidence.
+- **Unresolved / exact next:** resolve labels for `0x7FA916`/`0x7FB740`, calibrations at `r2-0x4225`, `r2-0x41D2`, related counters, then trace `FUN_004655C0` caller and output flags `0x7FBB70..73` into event records.

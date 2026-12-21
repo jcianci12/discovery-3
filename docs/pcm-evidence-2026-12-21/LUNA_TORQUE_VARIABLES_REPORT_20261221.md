@@ -1,0 +1,12 @@
+# Torque variable map — 2026-12-21
+- Image SHA-256 verified unchanged: `7f1d64009fc81a0bb6389820094a9217bc7a424c303c787c6afefe91e42a2b1d`; offline/read-only.
+- DID descriptor hits (12-byte descriptor pattern, blocks `0xAE000–0xB0000`, duplicate copies): `0x12BF→0x7FA93C/2B` driver requested torque; `0x12C0→0x7F9DA2/2B` torque request after load-transient correction; `0x12C1→0x7FA920/2B` indicated engine torque setpoint.
+- Additional descriptor hits: `0x1440→0x7FA744/2B`, `0x12AE→0x7FA78C/2B`, `0x099F→0x7FA962/2B`, `0x1257→0x7FBF88/1B`, `0x091F→0x7FBF89/1B`; no torque semantic label established for these.
+- No matching firmware descriptor found for `0x7F9DA4/6`, `0x7FA916`, `0x7FA938`, `0x7FA94C`, `0x7FA954/56/58/5C` in scanned descriptor blocks; these remain internal candidates/intermediates.
+- SDD snapshot DIDs `0x041A/B/C` and `0x1FE0` were not found as RAM descriptors in scanned known blocks; snapshot names do not establish this PCM’s DID mapping.
+- `FUN_004481C4` conditions `0x7FA93C` into `0x7F9DA2` using slew/hysteresis/calibrated bounds; `0x7F9DA2/4/6` are request-tracking/monitor values, not demonstrated measured torque. `0x7F9DA2` has broad comparison consumers (`0x465668–0x465ADC`).
+- `0x7FA954/56/58` are arbitration/limiter intermediates. Verified chain: limit candidates (including P0087-related `0x7FA928`) → `FUN_0043FE7C` → `0x7FA954/56` → nonnegative `0x7FA958` → final minimum/store by `FUN_0043F08C` at `0x7FA920`.
+- `0x7FA920` is commanded/setpoint torque; consumer `FUN_00432910` converts torque-related inputs into requested quantity `0x7FA506`, but injector pulse/output and physical delivered torque remain unproven.
+- Potential monitor comparison `FUN_004655C0` uses request-conditioned `0x7F9DA2`, `0x7FA916`, and `0x7FB740`; labels and demanded-versus-delivered semantics unresolved. No candidate is proven calculated/delivered engine torque.
+- Access/descriptor evidence: `torque_inventory.py`; semantics: `LUNA_TORQUE_MONITOR_REPORT_20261221.md`, `LUNA_P0087_CASCADE_REPORT2B_20261221.md`, `LUNA_FUELSUPPLY_DELIVERY_REPORT2_20261221.md`; relevant decompiles `p2_dec_4481e8.c`, `cascade_42c1d0.c`, `cascade_4731c8.c`, `p2_dec_43fed4.c`.
+- Unresolved: identify delivered-torque producer (if present), map ambiguous DIDs `0x1440/0x12AE/0x099F`, resolve `0x7FA916/0x7FB740`, confirm descriptor coverage outside scanned table blocks, and trace `0x7FA506` into injector scheduling/output.

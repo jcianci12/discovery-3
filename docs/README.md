@@ -21,6 +21,7 @@
 - P0087 reaction cascade now closes to final torque request `0x7FA920` and requested quantity `0x7FA506`: event `0x2B` → `0x7FBD5C` → 4100-rpm candidate `0x7FA6CA` and fault curve `0x40D90C` (`0x7FA928`) → `FUN_0043FE7C` → `0x7FA956/954/958` → `FUN_0043F08C`. Injector output/delivered fuel remains unproven.
 - Fuel temperature has no direct input to P0087 event `0x2B`; `0x7FBE92` is a separate temperature-like QADC input and feeds event `0x31`. Indirect torque-cap influence remains caveated.
 - Fuel-supply side: valve request/override mapping (`0x7FA472` VCV/PWM7, `0x7FA486` PCV/PWM5; overrides `0x7F8A46/48` VCV, `0x7F8A42/44` PCV); requested injection quantity `0x7FA506` from six `FUN_00432910` components with zero gate `0x7FA7EC`; low-pressure pump relay circuit identified at SDD PCM086 J4, firmware command path unresolved.
+- Torque monitoring: requested-chain DIDs `0x12BF` (driver request, `0x7FA93C`), `0x12C0` (post-transient request, `0x7F9DA2`), `0x12C1` (indicated setpoint, `0x7FA920`); no proven delivered-torque variable or mismatch DTC. `FUN_004655C0` is an unresolved candidate comparator.
 - Offline target simulators are in [`tools/pcm_target_sim/`](../tools/pcm_target_sim/): `pcm_target_select.py` (D564 base/selector structure) and `pcm_target_driving.py` (eight 16x16 driving map component lookups). Both self-test with `PCM_IMAGE=path\to\NNV505100.bin`; unresolved runtime state is reported as `UNKNOWN`.
 
 ## Earlier PCM analysis
