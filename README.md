@@ -123,6 +123,7 @@ and indexed in [docs/README.md](docs/README.md).
 - Target maps: state-2/idle-like path uses D564 (RPM-like x temperature-like, ~244-444 bar); state-8/driving path uses the `FUN_00459D70` torque/RPM map family (~244-1945 bar normalized). State 4 holds the target.
 - P0087 event `0x2B` tracing covers monitor qualification, DTC queue insertion, and OBD Mode 03 reporting.
 - Fuel temperature has no direct P0087 qualifier input; `0x7FBE92` is a separate temperature-like input feeding event `0x31`.
+- Offline target simulators: `tools/pcm_target_sim/` provides partial Python models for the D564 idle map/selector path and the eight 16x16 driving target maps. They require a local `NNV505100.bin` and leave unresolved runtime state as `UNKNOWN`.
 
 ## J2534 pass-through
 

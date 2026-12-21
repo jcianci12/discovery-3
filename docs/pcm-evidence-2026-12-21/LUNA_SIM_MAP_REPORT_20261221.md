@@ -1,0 +1,12 @@
+# Driving target simulator — 2026-12-21
+- Offline/read-only; source SHA-256 verified `7f1d64009fc81a0bb6389820094a9217bc7a424c303c787c6afefe91e42a2b1d`.
+- Decompile `dec_416efc.c`: final return is `clamp(param13 + Q13 terms + param1, param14, param15)`; Q terms use signed products, truncating `/65536`, rounded half-sums, then signed Q13 rounding.
+- `param2` unused in visible body; call to two-argument `FUN_00407BB4` passes one arg. Its side effect at `0x7FA026` is not modeled because second ABI value is unknown.
+- `FUN_00459D70` chooses torque RAM `0x7FA920` or `0x7FA94C` by `r2-0x3ed1`, subtracts `0x8000`; `r13-0x41f6` selects descriptor family.
+- Descriptors `0x40BFF4..0x40C048`: eight 16×16 BE16 maps; axes RPM-like `[250..4500]`, torque encoded `[32768..50368]`. DID `0x128C` identifies RPM RAM; tester units/scaling and torque DID scaling remain unknown.
+- Cell values are decoded BE unsigned words; scaling through the full combiner is required before classifying each as absolute pressure or correction.
+- Lookup interpolation is a generic Q16 bilinear implementation; exact edge rounding vs `FUN_00407340` remains unverified.
+- Simulator loads these tables and reports component lookups only; its `fun_416efc` models the decompiled return arithmetic when exact 15 arguments are supplied.
+- Self-tests passed at `(250,32768)`, `(1500,38848)`, `(4500,50368)` plus map corners/interior; values are components, not `0x7FA4A0`.
+- Full producer unavailable: other RAM inputs, indexed descriptors, selector flags, and helper outputs are not yet assembled into exact arguments; `compute_target` raises instead of fabricating.
+- Run: `python laneB/luna_sim_target_driving.py --self-test`; decompiles and simulator are new laneB artifacts; no PCM/vehicle/network writes.

@@ -1,0 +1,12 @@
+# Target selection simulator — 2026-12-21
+- Offline only; image SHA verified; simulator: `luna_sim_target_select.py`.
+- D564 base = bilinear 16-bit lookup at RPM `0x7FA9AA` and temperature-like byte `0x7FBE92`; axes 250..1000 and 20..130; base cells 8010..14563.
+- D564 normalized-to-bar conversion uses established scale `norm*625/20480`; D564 knots tested against ROM.
+- A6 adds `(D580-128)*D570 + (D58C-128)*D578`, then saturates 0..65535; map/factor interpolation not fully encoded, so final A6 is UNKNOWN unless corrections supplied.
+- `FUN_0045A114` A4 ramp is history-dependent: state byte `0x7FBFC9`, A0 `0x7FA4A0`, prior accumulators `0x7F99D4/0x7F99D8`, counter `0x7FB2CC`; exact output cannot be inferred from A0 alone.
+- Selector: `0x7FBBEF!=0` holds prior AA; else `0x7FBD3E` forces `0x7FA49E`; else `0x7FBE3A` selects `0x7FA6D8`; else `0x7FBBEE` selects A6; otherwise A4.
+- Clamp/rate path includes bounds 9102..60075 under three flags, floor `0x7FA49C`, min-limit maps D5B0/D5DC/D5D0, and directional slew; absent runtime flags/rate inputs means final AA UNKNOWN.
+- State machine `FUN_0042A0E4` uses RPM `0x7FA9AA`, torque-like values `0x7FA920/0x7FA94C`, and threshold maps; state2 can enter 4/8, but exact labels and threshold calibrations remain unresolved.
+- State/selector flags and ramp histories are not directly established as OBD-visible; RPM alone cannot recover them.
+- Run `python luna_sim_target_select.py --test`; sample: `python luna_sim_target_select.py --rpm 900 --temp-like 90 --state 2`.
+- D564 candidate only is not final target; simulator deliberately preserves UNKNOWN instead of fabricating A4/A6/AA.
