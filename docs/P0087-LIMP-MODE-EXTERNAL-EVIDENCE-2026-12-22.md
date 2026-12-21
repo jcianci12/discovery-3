@@ -143,3 +143,11 @@ the severity evidence of a firmware bug?
 - No official JLR document was found that labels the P0087 reaction a bug or
   publishes its exact torque/RPM values.
 - Forum material is anecdotal and not an OEM specification.
+
+## ZF 6HP26 behavior when engine torque/speed is invalid (2026-12-22)
+
+- The ZF 6HP26 TCM/mechatronic has its own turbine speed sensor, output shaft speed sensor, transmission fluid-temperature sensor and selector position switch; it can still operate P/R/N/D and hydraulic solenoids.
+- Land Rover workshop manual (307-01C / ZF 6HP26 description): the TCM requires engine torque, engine speed, pedal position, brake status, temperatures and ABS wheel speed over CAN. If the engine speed or torque messages are not received or are invalid, the TCM adopts electrical limp home with a fixed gear (3rd or 5th depending on application/gear; torque-converter lock-up disabled) and displays `F`/`TRANS. FAILSAFE`.
+- ZF 6HP26 on-board diagnostic notes list CAN-engine monitoring: `P0725` engine speed signal, `P1719` engine torque signal, `P1797` CAN timeout EMS; missing required EMS messages for `0.500 s` or a torque/speed message value of `0xFFFF` are listed fault criteria (Jaguar 6HP26 document; Discovery 3 calibration timeout not independently verified).
+- Consequence for the `F` + near-zero throttle symptom: the gearbox is still hydraulically usable in a fixed gear. The loss of throttle/power is from the PCM engine torque limit (P0087 reaction and/or hot-fuel derate), not because the ZF cannot move the car. The `F` is a consequence/companion of invalid or missing engine torque messages when the PCM is in severe fault/stall.
+- Capture scan (`laneB\LUNA_CAN_ENGINEOFF_REPORT_20261222.md`): no confirmed engine-off/zero-RPM interval exists in the captures; `0x108CF1F0` keeps ~20 ms cadence through low-RPM windows, no sentinel or drop transition. `p0087-event-2026-12-19.csv.gz` is diagnostic-only. Synchronized full-bus capture across the `F`/U2023 event is still needed.
