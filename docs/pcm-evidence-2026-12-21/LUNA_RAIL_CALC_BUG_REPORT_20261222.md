@@ -1,0 +1,12 @@
+# Rail calculation audit — 2026-12-22
+- **Verified:** sensor conversion is unsigned 16-bit normalized QADC; PID 0x23 conversion is `(norm*625)>>11`, ~0–1999.9 bar; target/sensor share normalized domain.
+- **Verified:** `FUN_00407A70` computes signed `int` subtraction then saturates to `[-32768,32767]`; it does not wrap. `FUN_00457648` stores target-minus-sensor at `0x7FA46C`.
+- **Verified:** monitor uses signed error for polarity and absolute-magnitude helper; several monitor paths use unsigned 16-bit magnitudes/counters. Qualification has target-level, filtered-error, history, state, and debounce gates; no simple raw threshold proves P0087.
+- **Strong candidate / unresolved:** signed extension before `FUN_00407A70` is decisive above `0x7FFF` (~1000 bar). If either normalized operand reaches helper sign-extended, errors can invert or distort; saved decompile leaves operands `undefined2`, so it cannot prove caller `lhz` versus `lha`.
+- At high normalized values, sign-extended subtraction gives e.g. target 40000/sensor 30000: correct +10000, but signed operands yield -55536 then clamp -32768. This could falsely report negative error, not P0087's positive low-pressure direction; opposite combinations can similarly distort.
+- **Target state:** state 2 selects temperature-like×RPM D564 target (~244–444 bar map); state 8 selects driving map; state 4 holds prior target. Slew/ramps and clamps are real, but no evidence shows stale/incorrect target causing P0087; high map cells approach ~1945 bar.
+- **Monitor:** target-history delta is separately filtered; calibration 54 applies there, not raw pressure error. Event 0x2B requires additional gates and event maturation (2 increments to 10); actual-pressure plausibility alone cannot rule out a false normalized error.
+- **No proven bug:** scaling mismatch is unlikely because direct subtraction uses same normalized representation; floating-point use was not established by decompiles. No monitor helper evidence proves overflow/wrap defect.
+- **Test model:** `rail_calc_model_20261222.py` quantifies saturation and sign-extension boundary cases; not a firmware emulator.
+- **Next decisive check:** inspect raw caller instructions at `FUN_00457648` around both `FUN_00407A70` calls and confirm operand loads are `lhz` (unsigned) rather than `lha`; then check helper call convention and runtime values above `0x7FFF`.
+- **Image SHA-256 verified unchanged:** `7f1d64009fc81a0bb6389820094a9217bc7a424c303c787c6afefe91e42a2b1d`. Offline/read-only; no PCM, vehicle, network, or repository writes.

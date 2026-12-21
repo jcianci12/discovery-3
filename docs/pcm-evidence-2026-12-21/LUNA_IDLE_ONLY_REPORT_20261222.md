@@ -1,0 +1,12 @@
+# NNV505100 idle-only mode audit — 2026-12-22
+- **Scope:** Offline/read-only static analysis; true-r13 scan `idle_fault_pedal_refs.py`, constant scan `idle_constant_scan.py`, Ghidra decompiles `idle_*.c`; SHA-256 verified unchanged.
+- **Verified P0087 path:** `0x7FBD5C` activates `FUN_0047D434` -> RPM candidate `0x7FA774=4100` (normal default `0x157C=5500`) -> `FUN_00460B0C` -> `0x7FA6CA`; fault curve `0x40D90C` -> `0x7FA928`; both constrain final torque request `0x7FA920`.
+- **Torque is not idle-only:** fault-curve entries decode to 300 Nm at 16/250 rpm, 200 Nm at 500 rpm, then 120 Nm through 2000–3000 rpm, with 80–105 Nm at higher keys and 0 at 4200 rpm. These are request-limit candidates, not delivered torque.
+- **Driver request:** `0x7FA93C` is driver-requested torque; `FUN_0043F08C` selects a minimum into `0x7FA920`. Evidence shows torque limitation, not replacement of pedal demand with an idle setpoint.
+- **Pedal path:** `0x7FA776` is the processed 10-bit pedal value; `FUN_00462828` clamps/conditions it and stores it. Readers include torque/control functions; no direct `0x7FBD5C` read appears in that processor's direct-r13 references.
+- **Fuel boundary:** `0x7FA920` feeds requested quantity `0x7FA506`; P0087 does not directly set the known zero-quantity gate `0x7FA7EC`. Injector pulse/output and delivered fuel remain untraced.
+- **Fixed-idle search:** BE16/code scans found 750/800/850/1300/1472/2000 values, mostly calibration/data matches; no verified P0087-linked branch that writes an idle RPM cap, ignores pedal, or forces idle-only quantity. Constant matches alone do not prove mode behavior.
+- **Verdict:** No idle-only mode or P0087-to-idle-only branch proven. P0087 leaves a torque-limited operating range and a 4100-rpm candidate; it is not a proven hard speed ceiling. 80–120 Nm at 2000 rpm can feel severely derated, but is not idle-only control.
+- **Unresolved:** Other APP/electronic-throttle fault modes may use fixed-speed strategies; this pass did not fully identify every pedal-sensor FMEM branch or prove physical engine response. Transmission `F`/near-zero throttle cannot be assigned to P0087 from static evidence alone.
+- **Artifacts:** `idle_constant_scan.py`, `idle_fault_pedal_refs.py`, `run_idle_decompiles.ps1`, and `idle_*.c` are in `laneB`; no PCM, vehicle, network, or email writes.
+- **Image SHA-256:** `7f1d64009fc81a0bb6389820094a9217bc7a424c303c787c6afefe91e42a2b1d`.
