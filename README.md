@@ -127,6 +127,7 @@ and indexed in [docs/README.md](docs/README.md).
 - Fuel-supply side: requested injection quantity `0x7FA506` is summed from six `FUN_00432910` components and feeds rail-valve request logic; `0x7FA7EC` can force it to zero. VCV/PCV overrides are `0x7F8A46/48` and `0x7F8A42/44`; SDD PCM086 identifies a PCM J4 fuel-pump-relay signal, but the firmware command path is unresolved.
 - Torque monitoring: requested torque chain is exposed by `0x12BF/0x12C0/0x12C1` (`0x7FA93C -> 0x7F9DA2 -> 0x7FA920`); no proven delivered-torque variable or mismatch DTC found. `FUN_004655C0` is a candidate comparator (`0x7F9DA2` vs `0x7FA916`/`0x7FB740`) with unresolved inputs/flags.
 - CAN outputs: only DBC-assigned PCM frame is `0x108CF1F0` Engine_Data (RPM candidate bytes 5:6, unverified `Load_raw` byte 4); no proven MIL/fault/torque-limit bit, and the P0087 capture is diagnostic-only. Other engine-related candidates `0x17E80420`/`0x17D5FFF0` lack PCM-origin proof.
+- Limp-mode documentation review: JLR handbook/workshop-manual language and field reports summarised in [docs/P0087-LIMP-MODE-EXTERNAL-EVIDENCE-2026-12-22.md](docs/P0087-LIMP-MODE-EXTERNAL-EVIDENCE-2026-12-22.md): >85°C fuel-temperature derate and severe rail-pressure fail-safe are documented; severity is not by itself evidence of a firmware bug.
 - Offline target simulators: `tools/pcm_target_sim/` provides partial Python models for the D564 idle map/selector path and the eight 16x16 driving target maps. They require a local `NNV505100.bin` and leave unresolved runtime state as `UNKNOWN`.
 
 ## J2534 pass-through
