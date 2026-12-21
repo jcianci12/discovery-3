@@ -1,0 +1,11 @@
+# PCM torque CAN / U2023 firmware trace — 2026-12-22
+- Scope offline static/read-only; image SHA-256 verified: `7f1d64009fc81a0bb6389820094a9217bc7a424c303c787c6afefe91e42a2b1d`.
+- Prior evidence: `LUNA_CAN_FIRMWARE_REPORT_20261221.md` and `LUNA_CAN_OUTPUTS_REPORT_20261221.md`; only `0x108CF1F0` is DBC-assigned PCM TX, with candidate RPM at bytes 5–6 and unscaled byte-4 load.
+- New scan `can_torque_scan.py`: exact ID constants plus selected shifts/masks and BE/LE 32-/16-bit encodings searched; no useful direct-ID hit. This does not exclude split/generated identifiers or descriptor indirection.
+- Direct PPC r13 displacement scan found 69 references to torque `0x7FA920`, 7 to driver request `0x7FA93C`, 12 to `0x7F9DA2`, 9 to `0x7FA954`, and status/reaction refs; none by itself identifies CAN packing or transmit buffers.
+- `0x7FA920` references include many engine-control functions and stores (notably `0x43F1F4`); no neighboring-byte store sequence was established as CAN payload construction. `0x7FA9AA` has 529 refs, similarly not sufficient to identify broadcast packing.
+- No verified CAN peripheral/register block, message-object table, periodic TX scheduler, buffer-send routine, torque-validity flag, or `0xFFFF`/`0x8000` sentinel check was recovered. Confidence in TX/validity conclusions: unresolved, not evidence of absence.
+- P0087 event `0x2B`/reaction flags and torque-limit cascade are documented in `B5_P0087_EVENT_TO_REPORT_TRACE.md` and `LUNA_P0087_CASCADE_REPORT2B_20261221.md`; they establish internal reaction/torque paths, not an invalid/missing CAN torque frame.
+- U2023 causes therefore remain split: invalid payload/value/status versus missing periodic frame cannot be distinguished from available firmware evidence; no causal P0087-to-CAN edge is proven.
+- Next static step: identify MCU CAN register mapping from exact processor/board config, map all MMIO accesses and buffer writes, then trace scheduler/callers and torque-source reads to serialized bytes; correlate with OEM message definition before assigning U2023 semantics.
+- Evidence script: `laneB\can_torque_scan.py`; reports above. No repo/docs or vehicle/PCM/network writes performed.

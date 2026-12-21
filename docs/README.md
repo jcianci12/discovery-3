@@ -24,6 +24,7 @@
 - Fuel-supply side: valve request/override mapping (`0x7FA472` VCV/PWM7, `0x7FA486` PCV/PWM5; overrides `0x7F8A46/48` VCV, `0x7F8A42/44` PCV); requested injection quantity `0x7FA506` from six `FUN_00432910` components with zero gate `0x7FA7EC`; low-pressure pump relay circuit identified at SDD PCM086 J4, firmware command path unresolved.
 - Torque monitoring: requested-chain DIDs `0x12BF` (driver request, `0x7FA93C`), `0x12C0` (post-transient request, `0x7F9DA2`), `0x12C1` (indicated setpoint, `0x7FA920`); no proven delivered-torque variable or mismatch DTC. `FUN_004655C0` is an unresolved candidate comparator.
 - CAN outputs: only DBC-assigned PCM frame `0x108CF1F0` Engine_Data (RPM candidate bytes 5:6, unverified load byte 4); no proven MIL/fault/torque-limit bit; P0087 capture is diagnostic-only; `0x17E80420`/`0x17D5FFF0` lack PCM-origin proof and firmware TX descriptors were not located.
+- U2023 invalid-torque message: no confirmed PCM torque CAN signal/validity flag or firmware TX descriptor; `0x108CF1F0` is the strongest engine-data candidate. Need a passive full-bus capture synchronized with DIDs `0x12BF/12C0/12C1` and `F`/U2023 status.
 - Offline target simulators are in [`tools/pcm_target_sim/`](../tools/pcm_target_sim/): `pcm_target_select.py` (D564 base/selector structure) and `pcm_target_driving.py` (eight 16x16 driving map component lookups). Both self-test with `PCM_IMAGE=path\to\NNV505100.bin`; unresolved runtime state is reported as `UNKNOWN`.
 
 ## Earlier PCM analysis
