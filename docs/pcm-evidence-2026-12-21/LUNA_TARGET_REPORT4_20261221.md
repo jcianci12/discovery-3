@@ -1,0 +1,12 @@
+# Target-chain round 4 — 2026-12-21
+- Offline/read-only; image SHA-256 verified unchanged: `7f1d64009fc81a0bb6389820094a9217bc7a424c303c787c6afefe91e42a2b1d`.
+- Scale: normalized pressure count × `625/20480` = bar; PID 0x23 path establishes scale, and target/sensor are directly subtracted in same domain.
+- `PTR_DAT_0040D564` resolves `[data 0x84A480, axis 0x840A06, axis 0x840F53, ...]`; 84 BE16 data cells span 8010..14563 = ~244..444 bar.
+- D564’s first axis header declares 7 points, with visible values 250..1000; plausible speed/RPM-like axis, but labeling remains unproven. Other axis header encodes 12-point byte axis.
+- D564 is therefore numerically pressure-plausible as a target-related 2-D map, not arbitrary torque/fuel correction; exact producer linkage requires helper-call argument order confirmation.
+- D580/D58C/D578 data begin with 0x80-centered byte corrections; not independent absolute pressure maps. Their axes include 400..1000 and 500..3500-like values, units unresolved.
+- D570 points into mixed/overlapping structures; its 16-bit raw interpretation is not validated. D5B0 data starts zero and prior audit found zero outputs; D5D0 fuel-temp columns remain identical.
+- Active selector remains unprovable statically: `0x7FBBEE` changes in `FUN_0042A0E4`; exact warm-idle state requires runtime values for `0x7FBBEE`, `0x7FBE3A`, `0x7FBD3E`, and clamp flags `0x7FBD8D/8B/8E`.
+- Candidate A4A4/A4A6 and D564 pressure-range values fit 0.2–2 kbar scale; forced A49E and A6D8 lack proven engineering values/producers. Evidence/scripts: `luna4_probe.py`, `luna4_probe2.py`; reports 1–3 and A23 retained unchanged.
+- No standalone RPM×fuel/torque setpoint map proven; strongest lead is D564’s 7×12 pressure-plausible table feeding A4A6 path, alongside indirect A4A4 production.
+- Next: inspect `FUN_0045A2C0` argument setup and D564 helper return-to-store chain; resolve D564 second-axis units and obtain selector/clamp runtime snapshot before asserting active map.

@@ -111,6 +111,19 @@ firmware build.
 Start with the read-only probe. Read `docs/OBD29_READONLY_PROBE.md` before you
 send write requests to a vehicle.
 
+## PCM P0087 and rail-pressure reverse engineering
+
+Offline analysis of the L319 2.7 TDV6 PCM image (`NNV505100`) is in
+`docs/`. The current findings are summarised in
+[docs/FMEM-P0087-REACTION-TRACE-2026-12-20.md](docs/FMEM-P0087-REACTION-TRACE-2026-12-20.md)
+and indexed in [docs/README.md](docs/README.md).
+
+- Internal rail-pressure target: RAM `0x7FA4AA` (prefilter `0x7FA4A8`), compared directly with normalized sensor `0x7FA4AE`.
+- OBD PID `0x23` reports actual pressure from `0x7FA450`; its converter (`out = (in * 625) >> 11`, `0.1 bar/bit`) proves the normalized sensor/target scale is approximately `0..2000 bar`.
+- Target maps: state-2/idle-like path uses D564 (RPM-like x temperature-like, ~244-444 bar); state-8/driving path uses the `FUN_00459D70` torque/RPM map family (~244-1945 bar normalized). State 4 holds the target.
+- P0087 event `0x2B` tracing covers monitor qualification, DTC queue insertion, and OBD Mode 03 reporting.
+- Fuel temperature has no direct P0087 qualifier input; `0x7FBE92` is a separate temperature-like input feeding event `0x31`.
+
 ## J2534 pass-through
 
 `j2534/` builds two replacement `monpj432.dll` variants:

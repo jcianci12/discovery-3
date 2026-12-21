@@ -80,3 +80,25 @@ Fuel temperature can affect fuel density and delivered mass for a given metered 
 - Whether fuel temperature affects this PCM’s rail-pressure or injection control, and whether it correlates with the reported pressure faults.
 
 **Safety:** Do not open common-rail high-pressure lines. Reconnect any tested sensor promptly; retain DTC and freeze-frame evidence before any requested clearing.
+
+## 2026-12-21 SDD converter evidence for DID 0x168E (fuel rail temperature)
+
+- Extracted from SDD 130 VMDK:
+  - `Program Files\JLR\IDS\SPA\JLR5E\WORKING\LionV6D00\pids\PCM_NUM_168E_PID.xml` (same in L3162, L3XX) -> per-model qualifier:
+    - L319 MY05 V6DIESEL: converter `CVT_N_FTOCEL_OFF_256M_RES_2.xml` = LinearConverter **multiplier=1.111111, offset=-144** (degC).
+    - L320 MY06: same linear converter.
+    - L316 MY07 / X250 MY08 / L319 MY10 / L316 MY11: converter `CVT_TEMP_F_TO_C_RES_2.xml` = MapConverter breakpoints (0->0, 254->123, 256->-125, 510->-1) degC.
+  - No L319 MY07 entry exists in the PID file (SDD MY07 book `book_L319MY07.xml` has no 168E reference; PID comes from the LionV6D00 set).
+- Therefore the formula used by our monitor (degC = raw*1.111111 - 144) is EXACTLY the SDD L319 MY05 converter. Linear gives: raw 0x6B(107)=-25.1 C, raw 0xBB(187)=63.8 C, raw 0xBD(189)=66.0 C.
+- Owner's scan tool reported -41 C when our read was raw 0x6B=107. -41.1 = (107-144)*1.1111 (offset applied before the multiplier), which does not match either SDD converter for 0x168E. Needs the scanner's module/PID identity to resolve; candidate explanations: different converter (offset-before-scale), different DID, or generic OBD PID.
+- Map converter (if applied) would give: raw 107 -> 51.8 C, raw 187 -> 90.6 C, raw 189 -> 91.5 C. Note the historical "around 90 C" reading matches raw 0xBB under the map converter, or raw ~0xD2 (210) under the linear one (as logged in the Dec-19 drive).
+- New non-OEM sensor plugged 2026-12-21 11:03: DID 0x168E raw = **0xBD (189)** = the exact FMEM substitute constant DAT_00867F62. Strong indicator the PCM is substituting the fault default (circuit fault / out-of-range), not reading a real temperature. Old (sceptical) sensor read 0x6B (107).
+- Scratch extracts: C:\Users\jcian\AppData\Local\Temp\opencode\sdd_pid168e\
+
+## 2026-12-21 cold-soak test (engine not started today)
+- Owner confirms engine not started today (cold soak, ambient ~20 C expected).
+- Readings key-on engine-off via monitor tool (SDD linear scaling):
+  - old/fitted sensor: 0x6B = -25.1 C (implausible; open-ish failure)
+  - aftermarket "sceptical": 0xBB = 63.8 C (implausible)
+  - non-OEM spare: 0xBD = 66.0 C = exact FMEM substitute constant (implausible)
+- Conclusion: all three read invalid on cold soak; the non-OEM spare matches the PCM FMEM default byte exactly. Old sensor behaves open-circuit. Aftermarket units likely wrong NTC curve (or harness issues). OEM baseline still needed.

@@ -1,0 +1,43 @@
+# Discovery 3 project documentation
+
+## Latest PCM P0087 and rail-pressure findings (2026-12-21)
+
+- [PCM rail-pressure monitor and reaction trace (2026-12-20)](FMEM-P0087-REACTION-TRACE-2026-12-20.md) - full offline trace: P0087 event `0x2B`, hidden internal target `0x7FA4AA`, normalized pressure scale from OBD PID `0x23` (~0-2000 bar), target map families, DTC queue/reporting path, and fuel-temperature verdict.
+- [Fuel temperature derate output (2026-12-21)](FUELTEMP-DERATE-OUTPUT-2026-12-21.md) - hot-fuel torque cap, unplugged sensor behavior, and fuel-temperature vs P0087 boundaries.
+- [Fuel temperature derate trace (2026-12-20)](FMEM-FUELTEMP-DERATE-TRACE-2026-12-20.md) - upstream FMEM and temperature path evidence.
+- [Unplug limp causality (2026-12-21)](UNPLUG-LIMP-CAUSALITY-2026-12-21.md) - open-sensor behavior and resulting torque/fuel limits.
+- [P0087 torque reaction (2026-12-21)](P0087-TORQUE-REACTION-2026-12-21.md) - P0087/P2290 reaction candidates and limits.
+- [Fuel temperature unplug limp mechanism (2026-12-21)](FUELTEMP-UNPLUG-LIMP-MECHANISM-2026-12-21.md) - temperature-window gate and open-sensor caveats.
+- [PCM OBD read attempt (2026-12-21)](PCM-OBD-READ-ATTEMPT-2026-12-21.md) - memory-read rejection results (`0x23` NRC `0x13`, `0x35` NRC `0x11`).
+- [PCM OBD read runbook (2026-12-21)](PCM-OBD-READ-RUNBOOK-2026-12-21.md) - safe read-only logging setup.
+- [PCM SDD read protocol (2026-12-21)](PCM-SDD-READ-PROTOCOL-2026-12-21.md) - SDD/VBF/DID research notes.
+- [Luna evidence reports (2026-12-21)](pcm-evidence-2026-12-21/) - source reports for target maps, sensor scale, fuel-temperature checks, `0x7FBE92`, and PID `0x23` verification.
+
+### Key current findings
+
+- Hidden rail-pressure target: internal RAM `0x7FA4AA` (prefilter `0x7FA4A8`), compared directly with normalized sensor `0x7FA4AE`.
+- OBD PID `0x23` path proves the scale: normalized `0..65535` maps to approximately `0..2000 bar` through converter `out = (in * 625) >> 11` and standard `0.1 bar/bit` scaling.
+- Target map candidates: state-2/idle-like path uses D564 (RPM-like x temperature-like axis, values ~244-444 bar); state-8/driving path uses the `FUN_00459D70` torque/RPM map family (~244-1945 bar normalized). State 4 holds the current target.
+- Fuel temperature has no direct input to P0087 event `0x2B`; `0x7FBE92` is a separate temperature-like QADC input and feeds event `0x31`. Indirect torque-cap influence remains caveated.
+
+## Earlier PCM analysis
+
+- [PCM Lane A control routine (2026-12-20)](PCM-LANE-A-CONTROL-ROUTINE-2026-12-20.md) - static analysis of `FUN_0043c93c`.
+- [PCM Lane A offline round (2026-12-21)](PCM-LANE-A-OFFLINE-ROUND-2026-12-21.md)
+- [PCM Lane B offline round (2026-12-21)](PCM-LANE-B-OFFLINE-ROUND-2026-12-21.md)
+- [PCM fuel live-data DIDs (2026-12-19)](PCM-FUEL-LIVE-DIDS-2026-12-19.md) - verified DID mappings and live values.
+- [PCM calibration image search (2026-12-20)](PCM-CALIBRATION-IMAGE-SEARCH-2026-12-20.md) - local VBF identity and block verification.
+- [TDV8 3.6 ECU research (2026-12-20)](TDV8-3.6-ECU-RESEARCH-2026-12-20.md)
+- [Fuel temperature sensor read (2026-12-19)](FUEL-TEMP-SENSOR-READ-2026-12-19.md)
+- [PCM flash reimplementation plan (2026-12-20)](PCM-FLASH-REIMPLEMENTATION-PLAN-2026-12-20.md)
+- [P0087 car diagnostic runbook (2026-12-19)](P0087-CAR-DIAGNOSTIC-RUNBOOK-2026-12-19.md)
+- [P0087 drive capture analysis (2026-12-19)](P0087-DRIVE-CAPTURE-ANALYSIS-2026-12-19.md)
+
+## Other vehicle systems
+
+- [SDD exposed capabilities (2026-12-18)](SDD-EXPOSED-CAPABILITIES-2026-12-18.md)
+- [SDD security analysis (2026-12-19)](SDD-SECURITY-ANALYSIS-2026-12-19.md)
+- [SDD configurable values (2026-12-19)](SDD-CONFIGURABLE-VALUES-2026-12-19.md)
+- [SDD runtime and flash recovery (2026-12-19)](SDD-RUNTIME-AND-FLASH-RECOVERY-2026-12-19.md)
+- [PCM flash reimplementation plan (2026-12-20)](PCM-FLASH-REIMPLEMENTATION-PLAN-2026-12-20.md)
+- [PSA SID201 rail lead (2026-12-19)](PSA-SID201-RAIL-LEAD-2026-12-19.md)
