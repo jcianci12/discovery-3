@@ -9,6 +9,7 @@
 - [P0087 torque reaction (2026-12-21)](P0087-TORQUE-REACTION-2026-12-21.md) - P0087/P2290 reaction candidates and limits.
 - [Fuel temperature unplug limp mechanism (2026-12-21)](FUELTEMP-UNPLUG-LIMP-MECHANISM-2026-12-21.md) - temperature-window gate and open-sensor caveats.
 - [P0087 / limp-mode external documentation review (2026-12-22)](P0087-LIMP-MODE-EXTERNAL-EVIDENCE-2026-12-22.md) - JLR handbook/workshop-manual statements on fuel derate, rail-pressure deviation and limp behavior, compared against firmware.
+- [CAN/ECU invalid-data and no-bus upskill (2026-12-22)](CAN-ECU-INVALID-NO-BUS-UPSKILL-2026-12-22.md) - industry mechanisms for invalid CAN data versus silence: E2E, error counters/bus-off, power/reset, diagnostics checklist.
 - [PCM OBD read attempt (2026-12-21)](PCM-OBD-READ-ATTEMPT-2026-12-21.md) - memory-read rejection results (`0x23` NRC `0x13`, `0x35` NRC `0x11`).
 - [PCM OBD read runbook (2026-12-21)](PCM-OBD-READ-RUNBOOK-2026-12-21.md) - safe read-only logging setup.
 - [PCM SDD read protocol (2026-12-21)](PCM-SDD-READ-PROTOCOL-2026-12-21.md) - SDD/VBF/DID research notes.
