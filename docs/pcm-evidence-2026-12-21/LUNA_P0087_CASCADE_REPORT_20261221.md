@@ -1,0 +1,12 @@
+# P0087 cascade trace (2026-12-21)
+- **Verified chain:** event 0x2B P0087 bit -> `0x7FBD9B` -> `0x7FBD5C`; this enables the 0x40D90C torque-curve branch in `FUN_00465B10`, result `0x7FA928`.
+- **Verified arbitration:** `FUN_0043FE7C` min-selects `0x7FA928`, hot-fuel `0x7FA938`, RPM-dependent `0x7FA6CA` and others into `0x7FA954/56`; separately derives `0x7FA95C`.
+- **Not final torque:** `FUN_0043F08C` writes final `0x7FA920` but does not read `0x7FA928/954/956`; no proven link from P0087 curve to final torque request, `0x7FA506`, injector command, or PCV/VCV duty.
+- **`FUN_0047317C`:** reads `0x7FA954` and final `0x7FA920`; computes signed limit-minus-command delta into `0x7FB19A`, sends state/delta through rate filter `FUN_00416E70` to `0x7FB198`/`0x7F99B8`. No actuator write; indexed-output chain unresolved.
+- **`FUN_0042C1D0`:** reads `0x7FA954`, derives `0x7F9DF2/4/6`; direct readers found in same routine, diagnostics/status-side `FUN_004488EC`, and `FUN_00474AE4`, not final torque/fuel/PWM. No actuator edge proven.
+- **Correction:** `FUN_0047317C` delta is `0x7FA954 - 0x7FA920`, not `0x7FA95C - 0x7FA920`; `FUN_004481C4` reads `0x7FA95C`, then updates `0x7FAE04/06` and `0x7F9DA2/4/6` tracking state, not a demonstrated command.
+- **4100-rpm branch:** `FUN_0047D434` selects `0x7FA774=4100` when `0x7FBD5C` active; `FUN_00460B0C` consumes it and writes `0x7FA6CA`, which enters shared limit arbitration. This proves a speed-dependent torque-limit candidate, not a direct RPM governor output or delivered cut.
+- **Actuator verdict:** P0087 fault curve and 4100-RPM candidate reach shared torque-limit arithmetic; final command path is unclosed. No direct P0087 change to `0x7FA506` or PCV/VCV PWM proven; pressure-monitor state can alter valve-control branches independently, exact duty effect unresolved.
+- **Evidence:** requested cascade decompiles; actual limiter file `p2_dec_460c54.c` (not supplied-name `p2_dec_465b10.c`); `cascade_outputs_scan.py`, `cascade_scan_round3.py`, `B5_P0087_EVENT_TO_REPORT_TRACE.md`.
+- **Next:** resolve writers/readers of `0x7FB198/19A`, `0x7F99B8`, and `0x7F9DF2/4/6`; trace `0x7FA6CA` beyond arbitration into any command, then re-check `0x7FA920` consumers for indirect feedback.
+- Image SHA-256 rechecked unchanged: `7f1d64009fc81a0bb6389820094a9217bc7a424c303c787c6afefe91e42a2b1d`; offline/read-only only.

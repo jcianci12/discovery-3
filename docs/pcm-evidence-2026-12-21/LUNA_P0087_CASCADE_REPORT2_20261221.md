@@ -1,0 +1,11 @@
+# P0087 cascade continuation (2026-12-21)
+- **Scope/evidence:** Offline static review; true-r13 scan `p0087_cascade2_refs.py`, Ghidra xrefs/decompiles in `p0087_cascade_xrefs.txt` and `cascade_*.c`; image SHA-256 unchanged.
+- **Filter semantics:** `FUN_00416E70` increments/decrements 26-bit accumulator by `param_2/3 * 0x138`, saturates, then interpolates `param_4/5`; writes accumulator through `param_6` and filtered short through `param_7`.
+- **Actual call site:** `FUN_0047317C` passes state `0x7F99B8`, filtered result `0x7FB198`, and comparator-derived enable/value inputs. It does not pass the earlier claimed `0x7FA954 - 0x7FA920` delta; that prior attribution is unsupported by this decompile.
+- **Filtered consumer:** Same function consumes `0x7FB198` in a threshold/map branch, producing internal `0x7FB?`-relative state (notably `0x7FB18A` at `-0x4e66`) and flags; no direct fuel, torque, rail, air, injection, or valve-duty write identified.
+- **Other intermediates:** `0x7F9DF2/4/6` are written/read in `FUN_0042C1D0` and read by `FUN_004488EC`/`FUN_00474864`; surrounding calculations write state/monitor values, not proven actuator commands.
+- **Arbitration tracking:** `0x7FA95C` feeds `FUN_004481C4` and neighboring tracking logic (`0x7FAE04/06`, `0x7F9DA2/4/6`); inspected consumers show comparison/monitor state, no proven feedback write into final torque `0x7FA920` or fuel quantity `0x7FA506`.
+- **Xref caveat:** Ghidra data xrefs return empty for several r13-relative RAM globals; instruction scan is stronger for direct PPC loads/stores, but indirect table/pointer effects remain possible and unresolved.
+- **Verdict:** No delivered actuator limit proven from P0087 fault curve. Proven endpoint is shared limit arbitration plus downstream filtered/threshold-monitor state; exact unclosed edge is from arbitration/monitor result to final command producer or actuator output.
+- **RPM branch:** P0087 reaction also selects 4100-rpm candidate `0x7FA774` -> `FUN_00460B0C` -> `0x7FA6CA` -> arbitration; no traced delivered governor/torque/fuel cut.
+- **Artifacts:** `P0087CascadeRefs.java`, `run_p0087_cascade_refs.ps1`, `run_p0087_cascade_targets.ps1`, `p0087_cascade2_refs.py`; no PCM, vehicle, or email writes.
