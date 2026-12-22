@@ -1,0 +1,36 @@
+# Public SID20x / NNV505100 mapping research — 2026-12-22
+
+## Finding
+No public exact NNV505100 map layout, named function list, XDF/A2L/DAMOS, checksum implementation, or flash protocol source was found in searches. Exact target is Siemens/Continental SID204, Land Rover 2.7 TDV6; software identifier NNV505100 (also appears in commercial stock-file listings). SID204 family references are not proof of identical software or calibration layout. This is a bounded web/GitHub search, not proof of absence.
+
+## Resource table
+
+| Resource | Public content | Target match | Reuse / cautions |
+|---|---|---:|---|
+| [jazdw/ppd-maps](https://github.com/jazdw/ppd-maps) | GPL-3.0 C/C++/Prolog Siemens PPD/SID206/SID803A map detection; archived | Low | Reuse candidate-detection concepts only. Different ECU families; no SID204/NNV505100 definitions identified. |
+| [typhoniks/Siemens-ECU-Pinout](https://github.com/typhoniks/Siemens-ECU-Pinout) | Public pinout PDFs including SID204 (Jaguar), SID203 (Land Rover), SID201; no calibration maps | Medium | Connector/bench context only. SID204 Jaguar pinout is not NNV505100 map evidence. Check electrical details against authoritative hardware docs before use. License not surfaced in search result. |
+| [Ghidra PowerPC language](https://github.com/NationalSecurityAgency/ghidra) | Upstream big-endian 32-bit PowerPC disassembly/decompiler; community evidence supports MPC5xx analysis | Medium | Applicable to MPC563/SID204 code analysis; correct load base, memory map, entry points and small-data conventions remain image-specific. No SID-specific script found. Apache-2.0 project. |
+| [MPC555 Ghidra discussion](https://github.com/NationalSecurityAgency/ghidra/discussions/3839) | User reports MPC55xx decompilation with PowerPC language; manual analysis may be needed | Low | Generic technique only. Target is MPC563 (per SID204 references), not a verified MPC555; same ISA family is not identical peripheral/memory map. |
+| [MPC555 header example](https://github.com/nramadas/Embedded-Systems-Project/blob/master/Source/mpc555.h) | Motorola MPC555 register definitions, source header | Low | Hardware-register reference only; not SID204 firmware map or MPC563-specific proof. Preserve original copyright/license terms. |
+| [LotusECU-T4e](https://github.com/Alcantor/LotusECU-T4e) | Lotus ECU flasher and BDM-related tooling/docs | Low | Different ECU/platform. Patterns may inform generic BDM workflow; no SID204 protocol or map match. Inspect repository license before reuse. |
+| [bad-antics/blackflag-ecu](https://github.com/bad-antics/blackflag-ecu) | MIT-licensed general diagnostics/tuning suite advertises broad MPC5xx support | Low | Broad feature claims do not establish SID204/NNV505100 support. No target mapping/checksum evidence found. |
+| [vandelayautollc/msvd80-opensource](https://github.com/vandelayautollc/msvd80-opensource) | BMW MSV/ MSD80-series tools/workspace | Low | Unrelated BMW ECU family; no transferable target map evidence. |
+| [sostisoft/ecu-definitions](https://github.com/sostisoft/ecu-definitions) | Community XDF/RomRaider definition collection | Low | Search result did not establish a SID204 entry. Search exact files/contents before assuming coverage; definitions are software-specific. |
+| [AutoECUFile SID204 listing](https://autoecufile.com/range-rover-sport-sid204-nnn501000-nnv505100-nns505540-4269-dump/) | Commercial stock dump listing identifies SID204, NNV505100, NNN501000, NNS505540-4269; says MPC/flash/EEPROM files | Medium (ID only) | Direct identifier match, but not a map pack or public binary. Paid/proprietary ECU files; not accessed or downloaded. Do not infer this Range Rover Sport calibration is the target Discovery 3 calibration. |
+| [AutoECUFile NNN500750](https://autoecufile.com/ecu-hardware-number/nnn500750/) | Commercial SID204 listings; adjacent NNV/NNS identifiers and stock files | Low | Family/hardware context only. Paid/proprietary; NNN hardware and software IDs must match independently. |
+| [GOW SID204 index](https://gowtuning.com/ecu/siemens-continental/sid204/) | Commercial SID204 hardware/software inventory; describes 2.7 V6 diesel and MPC5xx/BDM | Medium (family) | Useful for variant discovery and identifier discipline. No free named maps or exact NNV505100 map layout evidenced. Commercial/proprietary files. |
+| [EVC BDM100](https://www.evc.de/en/product/bdm/Default.asp) | Commercial BDM support table lists SID201/203/204 on MPC563 and memory-chip context | Medium (family) | Corroborates SID204 processor family and BDM as a vendor-supported method; not exact PCM wiring, read protocol, or permission to write. |
+| [ASAM MCD-1 XCP](https://www.asam.net/standards/detail/mcd-1-xcp) / [CCP](https://www.asam.net/standards/detail/mcd-1-ccp) | Calibration protocol specifications | Low | General standards only. No evidence NNV505100 exposes XCP/CCP; do not assume address access or implement writes from standards alone. |
+| [ASAM ASAP2/A2L overview](https://www.asam.net/standards/detail/mcd-2-mc/) | Standard calibration description format | Medium (format) | Useful parser/schema reference if lawful matching A2L is found. A2L must match exact software; no NNV505100 A2L located. |
+| [nyetlabs/xdfkit](https://github.com/nyetlabs/xdfkit) | Open-source conversion among XDF, A2L, DAMOS, KP, JSON/YAML; axis checks | Low | Reusable descriptor parsing/conversion after obtaining a lawful descriptor. It does not discover SID204 maps or supply target definitions. Review its repository license before integration. |
+
+## Answers and next steps
+
+1. **Exact mapping:** None evidenced publicly. NNV505100 appears in a commercial stock-image catalog only; that is exact identifier evidence, not map layout. SID204/NNN500750/NNV505xxx and Jaguar variants are family/adjacent identifiers, not exact-match definitions. No public checksum or SID20x-specific flash implementation was confirmed.
+2. **Reusable tooling:** Ghidra PowerPC BE/32 is the clearest practical open tool. xdfkit is useful for descriptor translation, not binary discovery. ppd-maps is GPL-3.0 and targets other Siemens families. Generic BDM and MPC5xx references are hardware/protocol clues, not proven target procedures.
+3. **Documentation:** Public SID204 pinouts and vendor compatibility tables indicate MPC563 and BDM support. ASAM XCP/CCP and A2L specifications explain generic calibration formats/protocols, but there is no evidence this PCM exposes XCP/CCP. Search results did not reveal a public SID204 calibration-file format specification or NNV505100 checksum algorithm.
+4. **Practical use:** Continue static analysis of the already-held NNV505100 image; anchor findings to its hash and verify each function/map by code references, dimensions, scaling, and runtime evidence. Use public pinouts only as secondary bench context. Treat commercial dumps and leaked descriptions as proprietary; do not obtain or redistribute them. Keep all ECU/vehicle writes out of this research.
+
+## Scope / integrity
+
+Web/GitHub search only; no proprietary firmware or personal data downloaded. No local input files were opened for modification. Existing laneB directory was inspected before writing; this report is the only file created by this task. No repository checkout or ECU interaction performed.
