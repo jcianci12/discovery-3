@@ -12,6 +12,7 @@
 - [CAN/ECU invalid-data and no-bus upskill (2026-12-22)](CAN-ECU-INVALID-NO-BUS-UPSKILL-2026-12-22.md) - industry mechanisms for invalid CAN data versus silence: E2E, error counters/bus-off, power/reset, diagnostics checklist.
 - [ZF 6HP26 inputs and map availability (2026-12-22)](ZF6HP26-INPUTS-AND-MAPS-2026-12-22.md) - TCM sensors, CAN inputs and monitors (P0725/P1719/P1797), and what TCM map/CAN definitions exist for Discovery/other vehicles.
 - [PCM curiosity exploration (2026-12-22)](PCM-CURIOSITY-EXPLORATION-2026-12-22.md) - survey of diagnostic/service surface, calibration maps/limits, and fault-monitor/reaction families beyond P0087.
+- [PCM car-access checklist (2026-12-22)](PCM-CAR-ACCESS-CHECKLIST-2026-12-22.md) - stationary read-only steps: identity, 0x23 target-RAM probe, DID support, live comparison, and F/U2023 capture.
 - [PCM OBD read attempt (2026-12-21)](PCM-OBD-READ-ATTEMPT-2026-12-21.md) - memory-read rejection results (`0x23` NRC `0x13`, `0x35` NRC `0x11`).
 - [PCM OBD read runbook (2026-12-21)](PCM-OBD-READ-RUNBOOK-2026-12-21.md) - safe read-only logging setup.
 - [PCM SDD read protocol (2026-12-21)](PCM-SDD-READ-PROTOCOL-2026-12-21.md) - SDD/VBF/DID research notes.
