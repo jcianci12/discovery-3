@@ -2,6 +2,7 @@
 
 - [Gearbox F cascade, 23 Dec](GEARBOX-F-CASCADE.md) — repeating CAN transition, corrected RPM candidate and SDD TCM evidence. Supersedes the RPM and TCM availability notes below.
 - [Lessons: capture analysis and static search misses (2026-12-23)](LESSONS-CAPTURE-ANALYSIS-2026-12-23.md) — why the cascade was missed and checks to apply before the next investigation.
+- [TCM SDD DIDs (2026-12-23)](TCM-SDD-DIDS-2026-12-23.md) — extracted TCM diagnostic address, live-data DID list and fault-code classes for the next read-only vehicle session.
 
 ## Latest PCM P0087 and rail-pressure findings (2026-12-21)
 

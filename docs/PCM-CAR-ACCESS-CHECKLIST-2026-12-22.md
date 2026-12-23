@@ -27,11 +27,15 @@ the two safe probe results (`0x7FA7DA`, `0x150000`).
 TCM and ABS identity, read-only (see `UDS-MODULE-READ-TCM-ABS-2026-12-23.md`):
 
 ```console
-python uds\uds_module.py --port COMx --module tcm --did F188 --json
+python uds\uds_module.py --port COMx --module tcm --did F188,F113,F124,F18C --json
+python uds\uds_module.py --port COMx --module tcm --dtc --json
+python uds\uds_module.py --port COMx --module tcm --did D100,1E12,1E1F,1E8B,F45A,D900,1E69,1FE8 --json
 ```
 
 Candidate IDs: TCM `0x18DA18F1`/`0x18DAF118`, ABS `0x18DA28F1`/`0x18DAF128`.
-See [gearbox F](GEARBOX-F-CASCADE.md). Confirm module identity from content
+SDD TCM EXML confirms 29-bit physical target 0x18 for L319; live proof still
+needed. See [gearbox F](GEARBOX-F-CASCADE.md) and
+[TCM SDD DIDs](TCM-SDD-DIDS-2026-12-23.md). Confirm module identity from content
 before `--dtc --json`. Defer ABS until its target is verified.
 
 ## 2. `0x23 44` read-memory test (stationary, read-only)
