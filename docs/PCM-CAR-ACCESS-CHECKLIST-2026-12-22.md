@@ -24,6 +24,17 @@ python C:\Users\jcian\lilygo-can-sniffer\scripts\pcm_obd_read.py --port COMx --p
 Expect PCM `22 F188` response (`NNV505100`). Record identity, DID `1671` result, and
 the two safe probe results (`0x7FA7DA`, `0x150000`).
 
+TCM and ABS identity, read-only (see `UDS-MODULE-READ-TCM-ABS-2026-12-23.md`):
+
+```console
+python uds\uds_module.py --port COMx --module tcm --ident --dtc
+python uds\uds_module.py --port COMx --module abs --ident --dtc
+```
+
+Candidate IDs: TCM `0x18DA18F1`/`0x18DAF118`, ABS `0x18DA28F1`/`0x18DAF128`.
+A positive or negative UDS reply proves the address; silence is not proof of
+absence. Save raw responses before any other module work.
+
 ## 2. `0x23 44` read-memory test (stationary, read-only)
 
 Request: `23 44 00 7F A4 AA 00 00 00 02` (address `0x7FA4AA`, size 2).
