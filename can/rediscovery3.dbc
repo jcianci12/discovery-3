@@ -77,6 +77,9 @@ BO_ 397262704 Trans_Status: 8 TCM
 BO_ 198573552 Activity: 7 EAS
  SG_ Activity : 15|8@0+ (1,0) [0|255] "" ABS
 
+BO_ 398327776 Engine_RPM_Candidate: 5 Vector__XXX
+ SG_ RPM : 19|13@0+ (1,0) [0|5500] "rpm"
+
 VAL_ 399304352 Mode 0 "Idle" 96 "Settling" 101 "Levelling" ;
 
 CM_ SG_ 317318816 Height_RL "Rear-Left (driver rear, AUS). Normal ~202 at ride height";
@@ -97,7 +100,9 @@ CM_ SG_ 356841968 WhlSpd_2 "Wheel speed lane 2";
 CM_ SG_ 356841968 WhlSpd_3 "Wheel speed lane 3";
 CM_ SG_ 356841968 WhlSpd_4 "Wheel speed lane 4";
 CM_ SG_ 397017056 Steer_Angle "Steering angle 8-bit. 0=straight. Right turn increases. Left TBD";
-CM_ SG_ 277672432 RPM_raw "u16be(b5:b6). Idle 0xC821 (~800 RPM /64). Verify with OBD PID 0C";
+CM_ SG_ 277672432 RPM_raw "UNVERIFIED/REJECTED 2026-12-23: b5:b6 /64 does not match OBD PID 0C. Actual RPM candidate is 0x17BDFFE0 raw = ((b2&0x1F)<<8)|b3 (upper bits 001), matches PID 0C within 18 rpm over 39 pairs. Bytes 1/3 change in fault state (see docs/GEARBOX-F-CASCADE.md).";
+
+CM_ SG_ 398327776 RPM "Candidate verified against PID 0C on 19 Dec 2026 logs: raw=((b2&0x1F)<<8)|b3, require (b2&0xE0)==0x20, raw<=5500. Sender and status bits unproven; changes with 071C0AA0 fault state.";
 CM_ SG_ 277672432 Load_raw "Engine load/MAP. ~100 idle, 57-140 driving";
 CM_ SG_ 397262704 Shift_State "3-bit transmission state. 0=P/N. Changes with driving events";
 CM_ SG_ 198573552 Activity "EAS activity. Changes during levelling events";

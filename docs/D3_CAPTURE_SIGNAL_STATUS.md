@@ -1,5 +1,11 @@
 # Discovery 3 Capture Signal Status
 
+> **Correction 2026-12-23:** the `0x108CF1F0` RPM candidate below is rejected;
+> paired OBD PID 0C logs disagree. Verified candidate is `0x17BDFFE0`
+> (raw `((b2&0x1F)<<8)|b3`, 39 pairs within 18 rpm). See
+> [Gearbox F cascade](GEARBOX-F-CASCADE.md) and the updated DBC.
+
+
 Date: 2026-10-08
 Evidence: `../Archive/rediscovery3.dbc`, `../Archive/drive-capture.txt`, `../Archive/baseline-now.txt`, `../Archive/test-live.txt`, and the archived LilyGO OBD request capture.
 
