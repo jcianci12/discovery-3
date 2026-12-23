@@ -38,6 +38,13 @@ Interpretation: the F/limited-gear display is produced from messages the gearbox
 - Observed ordering around the three transitions: `071C0AA0` changes first, `0979BAB0` follows about 55-80 ms later, then the other cluster frames. Polling did not resolve P0087 status to better than ~2 s.
 - SDD VM contains `L319_MY12_00/TCM/recommendations/TCM.xml`, `Common/TCM/.../P_X3_TCMZF_CAN_1.xml`, and L319 TCM EXML files. Extraction of those for TCM fault names and DIDs is pending the slow VMDK read.
 
+## Second-opinion clarification (GPT-6.3 Astra, 2026-12-23)
+
+- `0979BAB0` plausibly TCM gear/display status (medium-high); `071C0AA0` plausibly TCM/transmission-related fault broadcast (medium). Exact F bit encoding unproven.
+- Causality unresolved: P0087 could have registered ~1 s before to ~2 s after the 071C0AA0 transition. A valid torque derate is not the same as missing/invalid torque data.
+- Overclaims to avoid: 071C0AA0 is first *observed* candidate not proven initiator; absence of literal ID constants in PCM image does not exclude PCM transmission; 0x2F DTC status gives no onset timestamp; F + inhibited shifts = fail-safe, not necessarily mechanical failure.
+- Highest-value next step: read TCM DTC/snapshots (19 02 FF, 19 03, 19 04, 19 06) and investigate the existing `0x18DA1CF1 -> NNV502670` responder without assuming it is TCM.
+
 ## Receiver evidence needed
 
 Recovered SDD 130 `SPA/JLR5E/WORKING/L319MY07/pids/TCM.xml` from archived VM. Lines 257–264: L319 MY05 automatic, 500K 29-bit physical fixed target 18, srcId 20. F1 tester convention from PCM remains unverified here. `ABS.xml` has no L319 qualifier. SDD Snapshot module-qualified `D9E0` = TCM current engine torque (one byte); `DD8C` = TCM engine speed. These are snapshot definitions, not guaranteed live DIDs. Do not apply the Jaguar 16-bit sentinel to D9E0.
