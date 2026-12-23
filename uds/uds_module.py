@@ -15,8 +15,9 @@ Confirm each new module with an identity read first. A positive response proves
 the address. A negative response (0x7F) also proves a module answered at that
 target address. Silence proves nothing until the adapter and ignition are confirmed.
 
-READ-ONLY: this script sends only 0x22 (ReadDataByIdentifier) and 0x19 0x02 FF
-(ReadDTCInformation, reportDTCByStatusMask) requests. It never sends session
+READ-ONLY: this script sends only 0x22 (ReadDataByIdentifier) and read-only 0x19
+DTC services (0x02 mask, 0x03 snapshot IDs, 0x04 snapshot, 0x06 extended record).
+It never sends session
 change (0x10), security access (0x27), writes (0x2E/0x2F/0x3D), clear DTC
 (0x14), reset (0x11), routine control (0x31), tester present (0x3E), or
 transfer services (0x34-0x37).
@@ -50,6 +51,11 @@ MODULES = {
     "pcm": (0x18DA10F1, 0x18DAF110, "PCM, verified live (0x18DA10F1/0x18DAF110)"),
     "tcm": (0x18DA18F1, 0x18DAF118, "TCM, convention only; confirm on vehicle"),
     "abs": (0x18DA28F1, 0x18DAF128, "ABS/DSC, convention only; confirm on vehicle"),
+    "tccm": (
+        0x18DA1CF1,
+        0x18DAF11C,
+        "TCCM transfer case responder; F188 NNV502670 = 5H22-14D024-AA Transfer Case (public mapping), verify live",
+    ),
 }
 
 # Identity DIDs that worked or were probed on the PCM. Other modules may reject some.
@@ -248,6 +254,11 @@ class ModuleProbe:
         self.send_raw_payload([0x19, 0x02, 0xFF])
         return self.recv_response(timeout)
 
+    def report(self, payload, timeout=1.5):
+        self.drain()
+        self.send_raw_payload(payload)
+        return self.recv_response(timeout)
+
     def close(self):
         try:
             self.ser.write(b"mode listen\nfilter all\n")
@@ -291,6 +302,21 @@ def main() -> int:
     ap.add_argument("--ident", action="store_true", help="read identity DID list")
     ap.add_argument("--did", help="comma-separated DID list (hex), e.g. F188,F190")
     ap.add_argument("--dtc", action="store_true", help="read DTCs (19 02 FF)")
+    ap.add_argument("--snapids", action="store_true", help="DTC snapshot IDs (19 03)")
+    ap.add_argument(
+        "--snapshot",
+        action="append",
+        default=[],
+        metavar="DTC:REC",
+        help="snapshot record by DTC (19 04), DTC 6 hex",
+    )
+    ap.add_argument(
+        "--extrecord",
+        action="append",
+        default=[],
+        metavar="DTC:REC",
+        help="extended DTC record (19 06), DTC 6 hex",
+    )
     ap.add_argument("--timeout", type=float, default=1.5)
     ap.add_argument("--json", action="store_true", help="emit JSON only")
     ap.add_argument("--self-test", action="store_true")
@@ -315,8 +341,8 @@ def main() -> int:
         dids += [d.strip().upper() for d in args.did.split(",") if d.strip()]
     dids = list(dict.fromkeys(dids))
 
-    if not dids and not args.dtc:
-        ap.error("choose --ident, --did, or --dtc")
+    if not dids and not (args.dtc or args.snapids or args.snapshot or args.extrecord):
+        ap.error("choose --ident, --did, --dtc, --snapids, --snapshot, or --extrecord")
 
     if not args.port:
         ap.error("--port is required on the vehicle")
@@ -360,6 +386,29 @@ def main() -> int:
                     print(
                         f"  {item['code']} status={item['status_byte']} ftb={item['failure_type']}"
                     )
+        if args.snapids:
+            resp = probe.report([0x19, 0x03], args.timeout)
+            result["snapids"] = fmt(resp)
+            if not args.json:
+                print(f"19 03: raw={result['snapids']}")
+        for label, svc, items in (
+            ("snapshot", 0x04, args.snapshot),
+            ("extrecord", 0x06, args.extrecord),
+        ):
+            for item in items:
+                try:
+                    dtc, rec = item.split(":", 1)
+                    db = bytes.fromhex(dtc)
+                    if len(db) != 3:
+                        raise ValueError
+                    rc = int(rec, 16)
+                except ValueError:
+                    ap.error(f"bad {label} value {item}; use DTC(6 hex):REC(hex)")
+                resp = probe.report([0x19, svc] + list(db) + [rc], args.timeout)
+                key = f"{label}:{dtc}:{rec}"
+                result.setdefault(label, {})[key] = fmt(resp)
+                if not args.json:
+                    print(f"19 {svc:02X} {dtc} {rec}: raw={result[label][key]}")
         if args.json:
             print(json.dumps(result, indent=2))
     finally:

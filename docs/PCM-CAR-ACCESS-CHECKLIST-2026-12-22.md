@@ -30,7 +30,13 @@ TCM and ABS identity, read-only (see `UDS-MODULE-READ-TCM-ABS-2026-12-23.md`):
 python uds\uds_module.py --port COMx --module tcm --did F188,F113,F124,F18C --json
 python uds\uds_module.py --port COMx --module tcm --dtc --json
 python uds\uds_module.py --port COMx --module tcm --did D100,1E12,1E1F,1E8B,F45A,D900,1E69,1FE8 --json
+python uds\uds_module.py --port COMx --module tcm --snapids --json
+python uds\uds_module.py --port COMx --module tcm --snapshot 008716:01 --extrecord 008716:01 --json
 ```
+
+Snapshot/extrecord need the 3-byte DTC from the `--dtc` reply, e.g. `008716`
+for P0087. Read-only 0x19 services only. The earlier `0x18DA1CF1 -> NNV502670`
+responder is TCCM (Transfer Case), not TCM; check it with `--module tccm`.
 
 Candidate IDs: TCM `0x18DA18F1`/`0x18DAF118`, ABS `0x18DA28F1`/`0x18DAF128`.
 SDD TCM EXML confirms 29-bit physical target 0x18 for L319; live proof still

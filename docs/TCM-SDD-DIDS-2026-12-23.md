@@ -46,6 +46,14 @@ engine torque, `DD8C` engine speed, `DD8D` crankshaft torque, `D902` ABS flags)
 but are snapshot rather than proven live-read definitions. Try only read-only
 `22` requests and record NRCs; do not assume support on this 2007 vehicle.
 
+## Existing 0x18DA1CF1 -> NNV502670 responder
+
+The earlier responder at request `0x18DA1CF1` (F188 = `NNV502670`) is the
+**Transfer Case Control Module (TCCM)**, not the TCM. Public D3 firmware lists
+give `NNV502670 = 5H22-14D024-AA` (Transfer Case Update); TCCM response ID is
+`0x18DAF11C`. The `uds/uds_module.py` tool now has a `tccm` preset for it
+(read-only identity/DTC queries). Do not treat its replies as TCM data.
+
 ## TCM fault references
 
 The L319_MY12 TCM symptom file contains DTC entries including P0725 (engine
