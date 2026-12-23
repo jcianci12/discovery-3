@@ -177,6 +177,15 @@ def update_telemetry(frame, tele):
         tele["rpm_hist"].append(rpm)
     elif idv.lstrip("0") == "71C0AA0" and len(d) == 6:
         tele["cascade"] = (d[2] >> 6, d[4] >> 4)
+        tele["cascade_071c_raw"] = " ".join(f"{b:02X}" for b in d)
+        tele["cascade_071c_fault_candidate"] = bool(d[2] & 0xC0)
+    elif idv.lstrip("0") == "979BAB0" and len(d) >= 8:
+        tele["cascade_0979"] = {
+            "b0": d[0],
+            "b3": d[3],
+            "b7": d[7],
+            "gear_nibble": d[7] & 0x0F,
+        }
     elif idv == "17E80420" and len(d) >= 4:
         tele["cool_raw"] = d[3]
         tele["cool_hist"].append(d[3])
@@ -505,6 +514,22 @@ def main():
         )
         state = tele.get("cascade")
         engine.add_row("071C0AA0 status (raw)", str(state) if state else "--", "")
+        engine.add_row(
+            "071C0AA0 bytes / 0xC0 candidate",
+            f"{tele.get('cascade_071c_raw', '--')} / {tele.get('cascade_071c_fault_candidate', '--')}",
+            "",
+        )
+        c979 = tele.get("cascade_0979")
+        engine.add_row(
+            "0979BAB0 b0 / b3 / b7 / gear nibble",
+            (
+                f"{c979['b0']:02X} / {c979['b3']:02X} / {c979['b7']:02X} / "
+                f"{c979['gear_nibble']:X}"
+            )
+            if c979
+            else "--",
+            "",
+        )
         rail = tele.get("rail_kpa")
         engine.add_row(
             "Rail pressure PID 0x23",

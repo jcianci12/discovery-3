@@ -147,6 +147,55 @@ def parse_dtc_response(resp: list[int] | None) -> dict:
     }
 
 
+def parse_record_response(resp: list[int] | None, subfunction: int) -> dict:
+    """Best-effort parse for UDS 19 03/04/06; always retain complete raw bytes."""
+    result = {
+        "status": "no_response" if resp is None else "unexpected",
+        "subfunction": f"0x{subfunction:02X}",
+        "raw": fmt(resp),
+        "records": [],
+    }
+    if resp is None:
+        return result
+    if resp[:1] == [0x7F]:
+        nrc = resp[2] if len(resp) > 2 else None
+        result.update(
+            status="negative",
+            nrc=f"0x{nrc:02X}" if nrc is not None else None,
+            meaning=NRC_NAMES.get(nrc, "?"),
+        )
+        return result
+    if len(resp) < 2 or resp[:2] != [0x59, subfunction]:
+        return result
+    result["status"] = "ok"
+    body = resp[2:]
+    if subfunction == 0x03:
+        if len(body) % 4:
+            result["status"] = "unparsed"
+            return result
+        for off in range(0, len(body), 4):
+            result["records"].append(
+                {
+                    "dtc": decode_dtc(*body[off : off + 3]),
+                    "record": body[off + 3],
+                }
+            )
+    elif len(body) >= 4:
+        # 19 04/06 shape varies by ECU; treat DTC/status/record as header,
+        # and preserve trailing bytes without asserting their DID layout.
+        result["records"].append(
+            {
+                "dtc": decode_dtc(*body[:3]),
+                "status_byte": f"0x{body[3]:02X}",
+                "record": body[4] if len(body) > 4 else None,
+                "data_hex": fmt(body[5:]) if len(body) > 5 else "",
+            }
+        )
+    else:
+        result["status"] = "unparsed"
+    return result
+
+
 def describe_did(resp: list[int] | None, hi: int, lo: int) -> dict:
     if resp is None:
         return {"status": "no_response"}
@@ -278,6 +327,14 @@ def self_test() -> int:
     assert resp["status"] == "ok", resp
     assert resp["dtcs"][0]["code"] == "P0087", resp
     assert resp["dtcs"][0]["status_byte"] == "0x2F", resp
+    snapids = parse_record_response([0x59, 0x03, 0x00, 0x87, 0x16, 0x02], 0x03)
+    assert snapids["status"] == "ok" and snapids["records"][0]["record"] == 2, snapids
+    snap = parse_record_response([0x59, 0x04, 0x00, 0x87, 0x16, 0x2F, 0x02, 0xAA], 0x04)
+    assert snap["status"] == "ok" and snap["raw"] == "59 04 00 87 16 2F 02 AA", snap
+    ext = parse_record_response([0x59, 0x06, 0x22, 0x90, 0x00, 0x2F, 0x01], 0x06)
+    assert ext["status"] == "ok" and ext["records"][0]["dtc"]["code"] == "P2290", ext
+    odd = parse_record_response([0x59, 0x03, 0x01], 0x03)
+    assert odd["status"] == "unparsed" and odd["raw"] == "59 03 01", odd
     # Negative response.
     neg = parse_dtc_response([0x7F, 0x19, 0x11])
     assert neg["status"] == "negative" and neg["meaning"] == "serviceNotSupported", neg
@@ -388,9 +445,11 @@ def main() -> int:
                     )
         if args.snapids:
             resp = probe.report([0x19, 0x03], args.timeout)
-            result["snapids"] = fmt(resp)
+            result["snapids"] = parse_record_response(resp, 0x03)
             if not args.json:
-                print(f"19 03: raw={result['snapids']}")
+                print(
+                    f"19 03: {result['snapids']['status']} raw={result['snapids']['raw']}"
+                )
         for label, svc, items in (
             ("snapshot", 0x04, args.snapshot),
             ("extrecord", 0x06, args.extrecord),
@@ -406,9 +465,12 @@ def main() -> int:
                     ap.error(f"bad {label} value {item}; use DTC(6 hex):REC(hex)")
                 resp = probe.report([0x19, svc] + list(db) + [rc], args.timeout)
                 key = f"{label}:{dtc}:{rec}"
-                result.setdefault(label, {})[key] = fmt(resp)
+                result.setdefault(label, {})[key] = parse_record_response(resp, svc)
                 if not args.json:
-                    print(f"19 {svc:02X} {dtc} {rec}: raw={result[label][key]}")
+                    parsed = result[label][key]
+                    print(
+                        f"19 {svc:02X} {dtc} {rec}: {parsed['status']} raw={parsed['raw']}"
+                    )
         if args.json:
             print(json.dumps(result, indent=2))
     finally:
