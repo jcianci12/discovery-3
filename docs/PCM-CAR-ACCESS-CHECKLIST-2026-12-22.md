@@ -27,13 +27,12 @@ the two safe probe results (`0x7FA7DA`, `0x150000`).
 TCM and ABS identity, read-only (see `UDS-MODULE-READ-TCM-ABS-2026-12-23.md`):
 
 ```console
-python uds\uds_module.py --port COMx --module tcm --ident --dtc
-python uds\uds_module.py --port COMx --module abs --ident --dtc
+python uds\uds_module.py --port COMx --module tcm --did F188 --json
 ```
 
 Candidate IDs: TCM `0x18DA18F1`/`0x18DAF118`, ABS `0x18DA28F1`/`0x18DAF128`.
-A positive or negative UDS reply proves the address; silence is not proof of
-absence. Save raw responses before any other module work.
+See [gearbox F](GEARBOX-F-CASCADE.md). Confirm module identity from content
+before `--dtc --json`. Defer ABS until its target is verified.
 
 ## 2. `0x23 44` read-memory test (stationary, read-only)
 

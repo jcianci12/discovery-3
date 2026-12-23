@@ -42,7 +42,8 @@ except ImportError:
     sys.exit("pyserial required: pip install pyserial")
 
 FRAME_RE = re.compile(
-    r"ID=0x(?P<id>[0-9A-Fa-f]+)\s+DLC=(?P<dlc>\d+)\s+DATA=(?P<data>[0-9A-Fa-f ]+)"
+    r"ID=0x(?P<id>[0-9A-Fa-f]+)\s+DLC=(?P<dlc>\d+)\s+DATA="
+    r"(?P<data>[0-9A-Fa-f ]+?)(?:\s+EXT)?\s*$"
 )
 
 MODULES = {
@@ -121,7 +122,7 @@ def parse_dtc_response(resp: list[int] | None) -> dict:
             "raw": fmt(resp),
             "dtcs": [],
         }
-    if len(resp) < 3 or resp[0] != 0x59 or resp[1] != 0x02:
+    if len(resp) < 3 or resp[:2] != [0x59, 0x02] or (len(resp) - 3) % 4:
         return {"status": "unexpected", "raw": fmt(resp), "dtcs": []}
     mask = resp[2]
     dtcs = []
@@ -195,10 +196,11 @@ class ModuleProbe:
         self.ser.flush()
 
     def recv_response(self, timeout=1.5):
-        t0 = time.time()
+        t0 = time.monotonic()
         buf = []
         total = None
-        while time.time() - t0 < timeout:
+        seq = 1
+        while time.monotonic() - t0 < timeout:
             raw = self.ser.readline()
             if not raw:
                 continue
@@ -209,20 +211,31 @@ class ModuleProbe:
                 d = [int(x, 16) for x in m.group("data").split()]
             except ValueError:
                 continue
-            if not d:
-                continue
+            if not d or len(d) != int(m.group("dlc")) or len(d) > 8:
+                raise ValueError("Invalid DLC on diagnostic reply")
             pci = d[0] & 0xF0
             if pci == 0x00:
+                if total is not None or not 0 < d[0] < len(d):
+                    raise ValueError("Unexpected or truncated single frame")
                 return d[1 : 1 + (d[0] & 0x0F)]
             if pci == 0x10:
+                if total is not None or len(d) != 8:
+                    raise ValueError("Unexpected or truncated first frame")
                 total = ((d[0] & 0x0F) << 8) | d[1]
+                if total < 8:
+                    raise ValueError("Invalid ISO-TP length")
                 buf = d[2:8]
                 self.send_flow_control()
             elif pci == 0x20 and total is not None:
+                if d[0] != 0x20 + seq or len(d) - 1 < min(7, total - len(buf)):
+                    raise ValueError("Missing or truncated consecutive frame")
+                seq = (seq + 1) % 16
                 buf.extend(d[1:])
                 if len(buf) >= total:
                     return buf[:total]
-        return buf if buf else None
+        if total is not None:
+            raise TimeoutError(f"Incomplete ISO-TP response: {len(buf)}/{total} bytes")
+        return None
 
     def did(self, did_hex: str, timeout=1.5):
         hi, lo = int(did_hex[:2], 16), int(did_hex[2:], 16)
@@ -236,7 +249,11 @@ class ModuleProbe:
         return self.recv_response(timeout)
 
     def close(self):
-        self.ser.close()
+        try:
+            self.ser.write(b"mode listen\nfilter all\n")
+            self.ser.flush()
+        finally:
+            self.ser.close()
 
 
 def self_test() -> int:

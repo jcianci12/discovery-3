@@ -1,5 +1,7 @@
 # UDS read-only access to TCM and ABS (2026-12-23)
 
+**Correction:** [Recovered SDD evidence and updated first contact procedure](GEARBOX-F-CASCADE.md). The initial extraction below was incomplete. TCM target 18 has L319 support; ABS target 28 remains speculative. A reply alone cannot prove module identity.
+
 ## Purpose
 
 Prepare read-only UDS communication with the Discovery 3 transmission control

@@ -168,10 +168,15 @@ def update_telemetry(frame, tele):
     d = frame["data"]
     tele["rows"] += 1
     tele["recent"].append(frame)
-    if idv == "108CF1F0" and len(d) >= 7:
-        rpm = ((d[5] << 8) | d[6]) / 64.0
+    if idv == "17BDFFE0" and len(d) == 5 and d[2] & 0xE0 == 0x20:
+        rpm = ((d[2] & 0x1F) << 8) | d[3]
+        if rpm > 5500:
+            tele["rpm"] = None
+            return
         tele["rpm"] = rpm
         tele["rpm_hist"].append(rpm)
+    elif idv.lstrip("0") == "71C0AA0" and len(d) == 6:
+        tele["cascade"] = (d[2] >> 6, d[4] >> 4)
     elif idv == "17E80420" and len(d) >= 4:
         tele["cool_raw"] = d[3]
         tele["cool_hist"].append(d[3])
@@ -494,10 +499,12 @@ def main():
         engine.add_column("Recent trend")
         rpm = tele["rpm"] if tele.get("rpm") is not None else tele.get("obd_rpm")
         engine.add_row(
-            "RPM 0x108CF1F0",
+            "RPM candidate 17BDFFE0" if tele.get("rpm") is not None else "RPM OBD",
             f"{rpm:.0f}" if rpm is not None else "--",
             sparkline(tele["rpm_hist"]),
         )
+        state = tele.get("cascade")
+        engine.add_row("071C0AA0 status (raw)", str(state) if state else "--", "")
         rail = tele.get("rail_kpa")
         engine.add_row(
             "Rail pressure PID 0x23",
@@ -781,7 +788,10 @@ def main():
                 # frame processing
                 for f in drain(frames_q):
                     hist.append(f)
+                    previous_state = tele.get("cascade")
                     update_telemetry(f, tele)
+                    if previous_state == (0, 3) and tele.get("cascade") == (3, 0):
+                        reasons_q.put("071C0AA0 state transition (candidate cascade)")
                     if active is not None and f["host_ts"] >= active["trigger_ts"]:
                         active["post"].append(f)
                     # new CAN ID detector

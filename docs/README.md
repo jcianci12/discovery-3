@@ -1,5 +1,8 @@
 # Discovery 3 project documentation
 
+- [Gearbox F cascade, 23 Dec](GEARBOX-F-CASCADE.md) — repeating CAN transition, corrected RPM candidate and SDD TCM evidence. Supersedes the RPM and TCM availability notes below.
+- [Lessons: capture analysis and static search misses (2026-12-23)](LESSONS-CAPTURE-ANALYSIS-2026-12-23.md) — why the cascade was missed and checks to apply before the next investigation.
+
 ## Latest PCM P0087 and rail-pressure findings (2026-12-21)
 
 - [PCM rail-pressure monitor and reaction trace (2026-12-20)](FMEM-P0087-REACTION-TRACE-2026-12-20.md) - full offline trace: P0087 event `0x2B`, hidden internal target `0x7FA4AA`, normalized pressure scale from OBD PID `0x23` (~0-2000 bar), target map families, DTC queue/reporting path, and fuel-temperature verdict.
