@@ -32,6 +32,12 @@ Public D3 CAN work decodes several of these frames. Treat as leads until checked
 
 Interpretation: the F/limited-gear display is produced from messages the gearbox/selector side sends to the cluster (`0979BAB0`, and likely `071C0AA0`), not from a missing PCM engine-data frame. The cluster message set changes together because the vehicle enters that state. Which module is the origin, and the exact bit positions, still need confirmation against this vehicle and its diagnostic data.
 
+## Static trace attempt (2026-12-23)
+
+- NNV505100 PCM image has no 29-bit CAN ID literals for `071C0AA0`, `0979BAB0`, `17BDFFE0`, `108CF1F0`, `17ADBF70`, `17D80420`, `17E012B0`, or `0BD5FDF0` (searched both endian and with bits 29-31 masked). Combined with the earlier CAN TX non-discovery, the PCM image holds no plain ID table for these dashboard messages. Tracing `071C0AA0` needs the sending module's firmware (likely TCM/selector, not proven).
+- Observed ordering around the three transitions: `071C0AA0` changes first, `0979BAB0` follows about 55-80 ms later, then the other cluster frames. Polling did not resolve P0087 status to better than ~2 s.
+- SDD VM contains `L319_MY12_00/TCM/recommendations/TCM.xml`, `Common/TCM/.../P_X3_TCMZF_CAN_1.xml`, and L319 TCM EXML files. Extraction of those for TCM fault names and DIDs is pending the slow VMDK read.
+
 ## Receiver evidence needed
 
 Recovered SDD 130 `SPA/JLR5E/WORKING/L319MY07/pids/TCM.xml` from archived VM. Lines 257–264: L319 MY05 automatic, 500K 29-bit physical fixed target 18, srcId 20. F1 tester convention from PCM remains unverified here. `ABS.xml` has no L319 qualifier. SDD Snapshot module-qualified `D9E0` = TCM current engine torque (one byte); `DD8C` = TCM engine speed. These are snapshot definitions, not guaranteed live DIDs. Do not apply the Jaguar 16-bit sentinel to D9E0.
