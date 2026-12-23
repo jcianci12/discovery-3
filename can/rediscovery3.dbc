@@ -80,6 +80,20 @@ BO_ 198573552 Activity: 7 EAS
 BO_ 398327776 Engine_RPM_Candidate: 5 Vector__XXX
  SG_ RPM : 19|13@0+ (1,0) [0|5500] "rpm"
 
+BO_ 158972592 Gearbox_Status: 8 TCM
+ SG_ SelectorByte0 : 7|8@0+ (1,0) [0|255] "" IPC
+ SG_ StatusByte3 : 31|8@0+ (1,0) [0|255] "" IPC
+ SG_ GearModeByte7 : 63|8@0+ (1,0) [0|255] "" IPC
+
+BO_ 119278240 Selector_Status: 6 Vector__XXX
+ SG_ Word1 : 15|16@0+ (1,0) [0|65535] "" IPC
+
+BO_ 400032800 Coolant_Gauge: 6 Vector__XXX
+ SG_ RawBytes : 15|8@0+ (1,0) [0|255] "" IPC
+
+BO_ 400560816 Terrain_Response: 2 Vector__XXX
+ SG_ RawByte : 7|8@0+ (1,0) [0|255] "" IPC
+
 VAL_ 399304352 Mode 0 "Idle" 96 "Settling" 101 "Levelling" ;
 
 CM_ SG_ 317318816 Height_RL "Rear-Left (driver rear, AUS). Normal ~202 at ride height";
@@ -105,7 +119,12 @@ CM_ SG_ 277672432 RPM_raw "UNVERIFIED/REJECTED 2026-12-23: b5:b6 /64 does not ma
 CM_ SG_ 398327776 RPM "Candidate verified against PID 0C on 19 Dec 2026 logs: raw=((b2&0x1F)<<8)|b3, require (b2&0xE0)==0x20, raw<=5500. Sender and status bits unproven; changes with 071C0AA0 fault state.";
 CM_ SG_ 277672432 Load_raw "Engine load/MAP. ~100 idle, 57-140 driving";
 CM_ SG_ 397262704 Shift_State "3-bit transmission state. 0=P/N. Changes with driving events";
-CM_ SG_ 198573552 Activity "EAS activity. Changes during levelling events";
+CM_ SG_ 198573552 Activity "RELABELLED 2026-12-23: this ID is the speedometer frame per public D3 bench decode (value ~157 * speed mph); not EAS activity. Verify on vehicle";
+CM_ BO_ 158972592 "0979BAB0 gearbox/selector status to instrument cluster. Bench examples: 80D8=N, 87D8=R, 88D8=P, 89D8=D, 89A000B6=Sport D, 8AA000BE...1D..6D=Command Shift 1-6. Fault indicators (H/F/overheat) unverified on this vehicle";
+CM_ BO_ 119278240 "071C0AA0 selector/transmission-fault status. Three 16-bit words; content meaning unproven";
+CM_ SG_ 277672432 RPM_raw "see GEARBOX-F-CASCADE.md; 108CF1F0 is dashboard lamp/HDC/DSC frame in public bench decode, not engine RPM";
+CM_ BO_ 400032800 "17D80420 coolant gauge + emissions warning lamp frame in public bench decode (6-byte on car; earlier DLC8 capture lacks final bytes); raw only";
+CM_ BO_ 400560816 "17E012B0 terrain response knob status per public decode; raw only";
 
 BA_DEF_ "GenMsgCycleTime" INT 0 0;
 BA_DEF_DEF_ "GenMsgCycleTime" 0;

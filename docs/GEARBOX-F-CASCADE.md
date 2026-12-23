@@ -19,6 +19,19 @@ The 071C state returns to `(0,3)` at 13:14:27.485 and 15:59:10.379 near stop/res
 
 `17BDFFE0` bytes 2:3 BE low 13 bits with upper bits 001 track PID 0C: 39 distinct (device_ms, RPM) pairs within 200 ms, max absolute difference 18 rpm on Dec 19. `108CF1F0` /64 is contradicted by paired readings. At 15:58:25.855 -> 26.346, candidate RPM rises 1770 -> 2563 while wheel channels change little. This does not identify a gear or prove clutch slip. The monitor now uses the new candidate and queues a capture on the status transition under normal cooldown rules. Use full-bus mode, not `--diag-only`.
 
+## Dashboard message decoding (third-party bench/forum evidence)
+
+Public D3 CAN work decodes several of these frames. Treat as leads until checked on this vehicle:
+
+- `0979BAB0` (DLC8) is a gearbox/selector status frame for the instrument cluster. Bench values from `disco3.co.uk` post 2278996: `80D8...` N, `87D8...` R, `88D8...` P, `89D8...` D, `89A000B6...` Sport D, `8AA000BE...1D`..`6D` Command Shift 1-6. A Russian D3 CAN list attributes fault values to this ID: H = transmission fault/limited gears, F = transmission fault/limited gears, 0x1F = fault and overheat, 0x20 = transmission fault, 0x30 = sport, 0x08 = command shift selected. In the 19 Dec capture the pre-fault value was `8AA000BEC2F7FF4D` (Command Shift 4 per the bench pattern), then byte7 4D->4C at 26.026.
+- `071C0AA0` (DLC6) is labelled selector / "transmission fault: limited gear is available / transmission overheating slow down". Its content is not a simple gear code (three 16-bit words, for example `05A8 05A8 3DA8` -> `05AB C5AB 05AB` at 25.971).
+- `108CF1F0` is a dashboard lamp/HDC/DSC message, not engine data: bench decode shows data[0] 0x08 "HDC switched off", 0x01 ABS warning, data[3] 0x02 HDC lamp, data[6] 0x80 traction control lamp. This explains why `/64` RPM never matched.
+- `17ADBF70` produces the "Transmission Fault Traction Reduced" message and low-range lamp bits; its data[0] values 0/1/2/3/4 seen in the fault window.
+- `17BDFFE0` is the tachometer; bench sweep confirms RPM in the bytes we validated against PID 0C.
+- `17D80420` is the coolant gauge and emissions warning lamp frame; `0BD5FDF0` is the speedometer; `17E012B0` is the terrain response knob.
+
+Interpretation: the F/limited-gear display is produced from messages the gearbox/selector side sends to the cluster (`0979BAB0`, and likely `071C0AA0`), not from a missing PCM engine-data frame. The cluster message set changes together because the vehicle enters that state. Which module is the origin, and the exact bit positions, still need confirmation against this vehicle and its diagnostic data.
+
 ## Receiver evidence needed
 
 Recovered SDD 130 `SPA/JLR5E/WORKING/L319MY07/pids/TCM.xml` from archived VM. Lines 257–264: L319 MY05 automatic, 500K 29-bit physical fixed target 18, srcId 20. F1 tester convention from PCM remains unverified here. `ABS.xml` has no L319 qualifier. SDD Snapshot module-qualified `D9E0` = TCM current engine torque (one byte); `DD8C` = TCM engine speed. These are snapshot definitions, not guaranteed live DIDs. Do not apply the Jaguar 16-bit sentinel to D9E0.
