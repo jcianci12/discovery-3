@@ -24,6 +24,10 @@ read before trusting the reply content.
 
 ## TCM live-data DIDs (MDX_TCM.exml.decrypted, 2010 MY file)
 
+**2007 vehicle note:** this list came from the L319_201000 (MY10) file. The
+MY05/2007 file has F191 + 1FE9 instead of F45A + 1E69; see
+[TCM-SDD-EXTRA-2026-12-23.md](TCM-SDD-EXTRA-2026-12-23.md).
+
 All defined as service `22`, sessions `01` (default) and `03` (extended).
 
 | DID | Name | Bytes |

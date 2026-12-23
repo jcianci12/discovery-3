@@ -29,7 +29,7 @@ TCM and ABS identity, read-only (see `UDS-MODULE-READ-TCM-ABS-2026-12-23.md`):
 ```console
 python uds\uds_module.py --port COMx --module tcm --did F188,F113,F124,F18C --json
 python uds\uds_module.py --port COMx --module tcm --dtc --json
-python uds\uds_module.py --port COMx --module tcm --did D100,1E12,1E1F,1E8B,F45A,D900,1E69,1FE8 --json
+python uds\uds_module.py --port COMx --module tcm --did D100,F191,1FE9,1E12,1E1F,1E8B,D900,1FE8,F124,F18C --json
 python uds\uds_module.py --port COMx --module tcm --snapids --json
 python uds\uds_module.py --port COMx --module tcm --snapshot 008716:01 --extrecord 008716:01 --json
 ```
