@@ -5,6 +5,7 @@
 - [TCM SDD DIDs (2026-12-23)](TCM-SDD-DIDS-2026-12-23.md) — extracted TCM diagnostic address, live-data DID list and fault-code classes for the next read-only vehicle session.
 - [TCM SDD extra extraction (2026-12-23)](TCM-SDD-EXTRA-2026-12-23.md) — L319_201200 MDX and MY10 11-bit TCM addressing check.
 - [CAN cascade frame decode (2026-12-23)](CAN-CASCADE-FRAME-DECODE-2026-12-23.md) — 071C0AA0/0979BAB0 byte patterns and fault-window comparison.
+- [Valve calibration map block (2026-12-23)](VALVE-CALIBRATION-MAP-BLOCK-2026-12-23.md) — VCV/PCV descriptor addresses, pointers and 50-cycle override candidate.
 
 ## Latest PCM P0087 and rail-pressure findings (2026-12-21)
 
