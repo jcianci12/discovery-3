@@ -52,11 +52,13 @@ but are snapshot rather than proven live-read definitions. Try only read-only
 
 ## Existing 0x18DA1CF1 -> NNV502670 responder
 
-The earlier responder at request `0x18DA1CF1` (F188 = `NNV502670`) is the
-**Transfer Case Control Module (TCCM)**, not the TCM. Public D3 firmware lists
-give `NNV502670 = 5H22-14D024-AA` (Transfer Case Update); TCCM response ID is
-`0x18DAF11C`. The `uds/uds_module.py` tool now has a `tccm` preset for it
-(read-only identity/DTC queries). Do not treat its replies as TCM data.
+The earlier responder at request `0x18DA1CF1` (F188 = `NNV502670`) sits at SDD
+target `0x1C`, which is the **ATCM (All Terrain Control Module)** in the L319
+MY05 EXML. TCCM is a separate module at target `0x19` (`0x18DA19F1` /
+`0x18DAF119`). Public firmware lists label `NNV502670 = 5H22-14D024-AA`
+"Transfer Case", so confirm the module name live rather than assuming. The
+`uds/uds_module.py` presets include `atcm` and `tccm` (see
+[available systems](L319-SDD-AVAILABLE-SYSTEMS-2026-12-24.md)).
 
 ## TCM fault references
 

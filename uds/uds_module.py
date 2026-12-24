@@ -47,15 +47,51 @@ FRAME_RE = re.compile(
     r"(?P<data>[0-9A-Fa-f ]+?)(?:\s+EXT)?\s*$"
 )
 
-MODULES = {
-    "pcm": (0x18DA10F1, 0x18DAF110, "PCM, verified live (0x18DA10F1/0x18DAF110)"),
-    "tcm": (0x18DA18F1, 0x18DAF118, "TCM, convention only; confirm on vehicle"),
-    "abs": (0x18DA28F1, 0x18DAF128, "ABS/DSC, convention only; confirm on vehicle"),
-    "tccm": (
-        0x18DA1CF1,
-        0x18DAF11C,
-        "TCCM transfer case responder; F188 NNV502670 = 5H22-14D024-AA Transfer Case (public mapping), verify live",
+# SDD L319_200400 EXMLs (VERONA, 29-bit physical): request 0x18DA<target>F1,
+# response 0x18DAF1<target>. PCM 0x10 verified live; others are SDD-defined
+# candidates until the vehicle identity reply confirms them. 125K modules are
+# MS-CAN: pass --speed 125. Names follow SDD moduletype; ATCM = All Terrain
+# Control Module (0x1C), TCCM = Transfer Case Control Module (0x19).
+_MODULE_SPECS = [
+    ("pcm", 0x10, 500, "PCM, verified live"),
+    ("tcm", 0x18, 500, "TCM (transmission), MY05 EXML"),
+    ("tccm", 0x19, 500, "TCCM transfer case, separate from ATCM"),
+    ("rdcm", 0x1A, 500, "RDCM rear differential control module"),
+    (
+        "atcm",
+        0x1C,
+        500,
+        "ATCM All Terrain Control Module; earlier NNV502670 responder here",
     ),
+    ("vdm", 0x20, 500, "VDM vehicle dynamics module (ABS/DSC side per SDD)"),
+    ("pbm", 0x2A, 500, "PBM park brake module"),
+    ("rlm", 0x2B, 500, "RLM ride level / air suspension module"),
+    ("sasm", 0x32, 500, "SASM steering angle sensor module"),
+    ("rcm", 0x58, 500, "RCM restraints control module"),
+    ("ipc", 0x60, 500, "IPC instrument panel cluster"),
+    ("flm", 0x70, 500, "FLM front lighting module"),
+    ("ccm", 0x15, 500, "CCM cruise control module"),
+    ("bcm", 0x52, 125, "BCM body control module (MS-CAN)"),
+    ("acm", 0x80, 125, "ACM audio/control module (MS-CAN)"),
+    ("aam", 0x86, 125, "AAM audio amplifier module (MS-CAN)"),
+    ("ahcm", 0x0F, 125, "AHCM (MS-CAN)"),
+    ("dacmc", 0x8D, 125, "DACMC (MS-CAN)"),
+    ("hvac", 0x98, 125, "HVAC module (MS-CAN)"),
+    ("pam", 0xB2, 125, "PAM parking aid module (MS-CAN)"),
+    ("rem", 0x8B, 125, "REM (MS-CAN)"),
+    ("srm", 0x81, 125, "SRM (MS-CAN)"),
+    ("tel", 0x90, 125, "TEL telephone module (MS-CAN)"),
+    ("tmc", 0x67, 125, "TMC (MS-CAN)"),
+    ("tpm", 0xDA, 125, "TPM tyre pressure module (MS-CAN)"),
+    ("tvm", 0x87, 125, "TVM (MS-CAN)"),
+]
+MODULES = {
+    name: (
+        0x18DA0000 | (target << 8) | 0xF1,
+        0x18DAF100 | target,
+        f"{label}; SDD target 0x{target:02X}, {kbps}K; verify live",
+    )
+    for name, target, kbps, label in _MODULE_SPECS
 }
 
 # Identity DIDs that worked or were probed on the PCM. Other modules may reject some.

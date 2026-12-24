@@ -24,7 +24,8 @@ python C:\Users\jcian\lilygo-can-sniffer\scripts\pcm_obd_read.py --port COMx --p
 Expect PCM `22 F188` response (`NNV505100`). Record identity, DID `1671` result, and
 the two safe probe results (`0x7FA7DA`, `0x150000`).
 
-TCM and ABS identity, read-only (see `UDS-MODULE-READ-TCM-ABS-2026-12-23.md`):
+TCM identity and DTCs, read-only (SDD available systems table in
+`L319-SDD-AVAILABLE-SYSTEMS-2026-12-24.md`):
 
 ```console
 python uds\uds_module.py --port COMx --module tcm --did F188,F113,F124,F18C --json
@@ -35,14 +36,12 @@ python uds\uds_module.py --port COMx --module tcm --snapshot 008716:01 --extreco
 ```
 
 Snapshot/extrecord need the 3-byte DTC from the `--dtc` reply, e.g. `008716`
-for P0087. Read-only 0x19 services only. The earlier `0x18DA1CF1 -> NNV502670`
-responder is TCCM (Transfer Case), not TCM; check it with `--module tccm`.
-
-Candidate IDs: TCM `0x18DA18F1`/`0x18DAF118`, ABS `0x18DA28F1`/`0x18DAF128`.
-SDD TCM EXML confirms 29-bit physical target 0x18 for L319; live proof still
-needed. See [gearbox F](GEARBOX-F-CASCADE.md) and
-[TCM SDD DIDs](TCM-SDD-DIDS-2026-12-23.md). Confirm module identity from content
-before `--dtc --json`. Defer ABS until its target is verified.
+for P0087. Read-only 0x19 services only. Target 0x18 = TCM
+(`0x18DA18F1`/`0x18DAF118`). `0x18DA1CF1 -> NNV502670` targets ATCM
+(All Terrain Control Module, 0x1C), not TCM; TCCM is separate at 0x19
+(`--module tccm`). There is no ABS module in the SDD L319 set; VDM is target
+0x20 (`--module vdm`), PBM 0x2A, RLM 0x2B. Confirm each module's identity from
+reply content before `--dtc --json` (see available-systems doc).
 
 ## 2. `0x23 44` read-memory test (stationary, read-only)
 

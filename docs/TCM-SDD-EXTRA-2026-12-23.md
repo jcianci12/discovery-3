@@ -54,12 +54,13 @@ U0100 (ECM), U0102 (transfer case), U0122/U0126/U0128/U0138/U0155 and U0001
 but U0401 was not in the extracted MY05 TCM `VDATA-DTC` set. After an event,
 read `19 02 FF` and look for these first.
 
-## ATCM (transfer case) MY05 DIDs (for reference)
+## ATCM (All Terrain Control Module) MY05 DIDs (for reference)
 
 `L319_200400\MDX_ATCM.exml.decrypted`: D100 ECU Operating States; 2A31-2A35
 time in terrain modes 1-5 (4 bytes each); 2A36-2A3A distance in modes 1-5 (3
 bytes each). Service 22, sessions 01/03. Use only if a transfer-case read is
-needed; the earlier 0x18DA1CF1 -> NNV502670 responder is the TCCM/ATCM side.
+needed; the earlier 0x18DA1CF1 -> NNV502670 responder targets ATCM (0x1C), while
+TCCM is separate at target 0x19 (see L319-SDD-AVAILABLE-SYSTEMS-2026-12-24.md).
 
 ## Limits
 
