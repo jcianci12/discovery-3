@@ -7,6 +7,7 @@
 - [CAN cascade frame decode (2026-12-23)](CAN-CASCADE-FRAME-DECODE-2026-12-23.md) — 071C0AA0/0979BAB0 byte patterns and fault-window comparison.
 - [Valve calibration map block (2026-12-23)](VALVE-CALIBRATION-MAP-BLOCK-2026-12-23.md) — VCV/PCV descriptor addresses, pointers and 50-cycle override candidate.
 - [L319 SDD available systems (2026-12-24)](L319-SDD-AVAILABLE-SYSTEMS-2026-12-24.md) — complete MY05 EXML module target/rate table, ATCM vs TCCM correction, and read methods.
+- [P0087 reaction-mask investigation (2026-12-26)](P0087-REACTION-MASK-INVESTIGATION-2026-12-26.md) — candidate calibration mask separating DTC/monitor from master reaction flag.
 
 ## Latest PCM P0087 and rail-pressure findings (2026-12-21)
 
