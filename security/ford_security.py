@@ -74,96 +74,45 @@ ADDITIONAL_KEYS = [
 
 def keygen_mk1(seed: int, k0: int, k1: int, k2: int, k3: int, k4: int) -> int:
     """
-    Ford KeyGenMkI — 24-bit LFSR-based seed→key algorithm.
+    Ford KeyGenMkI - 24-bit LFSR-based seed->key algorithm.
+
+    Corrected 2026-12-28 against SDD SecAlg.dll legacy selector-0x20 transform
+    (FUN_100011e0) and the NNV505100 PCM 0x27 handler at 0xA9D74.
 
     Args:
-        seed: 24-bit seed from ECU (3 bytes combined as int)
+        seed: 24-bit seed from ECU (3 bytes combined as int, big-endian)
         k0..k4: 5 secret key bytes (ASCII chars as ints, 0-255)
 
     Returns:
         24-bit key to send back to ECU (as int, fits in 3 bytes)
+
+    Known vector: seed 0x123456, key "COLIN" -> 0x811B7F
     """
-    # Step 1: extract seed bytes
-    sknum13 = (seed >> 0x10) & 0xFF
-    b2 = (seed >> 8) & 0xFF
-    b3 = seed & 0xFF
+    s = seed & 0xFFFFFF
+    s0, s1, s2 = (s >> 16) & 0xFF, (s >> 8) & 0xFF, s & 0xFF
 
-    # Step 2: recombine and shuffle
-    sknum6 = (sknum13 << 0x10) + (b2 << 8) + b3
-    sknum7 = (
-        (sknum6 & 0xFF0000) >> 0x10
-        | (sknum6 & 0xFF00)
-        | k0 << 0x18
-        | (sknum6 & 0xFF) << 0x10
-    )
-    sknum7 &= 0xFFFFFFFF  # Keep 32-bit
+    # word0 = k0 in high byte, seed bytes transposed (s2,s1,s0)
+    x = ((k0 & 0xFF) << 24) | (s2 << 16) | (s1 << 8) | s0
+    # word1 = k1..k4 little-endian
+    d = (k1 & 0xFF) | ((k2 & 0xFF) << 8) | ((k3 & 0xFF) << 16) | ((k4 & 0xFF) << 24)
 
-    # Step 3: LFSR with seed — 32 iterations
-    sknum8 = 0xC541A9  # LFSR initial state (confirmed in SecAlg.dll at 0xD07C)
-    for i in range(0x20):  # 32 iterations
-        bit = (sknum7 >> i) & 1
-        lsb = sknum8 & 1
-        feedback = bit ^ lsb
+    r = 0xC541A9  # LFSR initial state (SecAlg.dll 0xD07C; PCM 0xA9D7C)
+    for _ in range(64):
+        fb = (x ^ r) & 1
+        r >>= 1
+        if fb:
+            r = (r | 0x800000) ^ 0x109028  # taps 20,15,12,5,3
+        carry = d & 1
+        d >>= 1
+        x >>= 1
+        if carry:
+            x |= 0x80000000
 
-        # Shift right and apply polynomial feedback
-        sknum8_prev = sknum8
-        sknum8 = (feedback << 0x17) | (sknum8 >> 1)
-
-        # Apply tap positions (polynomial feedback)
-        # This is the standard Ford polynomial for 24-bit LFSR
-        # Feedback at positions 20, 15, 12 (from the bruteforcer extraction)
-        part1 = ((sknum8 & 0x100000) >> 0x14) ^ ((sknum8_prev & 0x800000) >> 0x17)
-        part2 = ((sknum8 >> 1 & 0x8000) >> 0xF) ^ ((sknum8_prev & 0x800000) >> 0x17)
-        part3 = ((sknum8 >> 1 & 0x1000) >> 0xC) ^ ((sknum8_prev & 0x800000) >> 0x17)
-        part4 = ((sknum8 >> 1 & 0x20) >> 5) ^ ((sknum8_prev & 0x800000) >> 0x17)
-        part5 = ((sknum8 >> 1 & 0x8) >> 3) ^ ((sknum8_prev & 0x800000) >> 0x17)
-
-        # Reconstruct sknum8 with tapped feedback
-        sknum8 = (
-            (sknum8 & 0xEF6FD7)
-            | (part1 << 0x14)
-            | (part2 << 0xF)
-            | (part3 << 0xC)
-            | (0x20 * part4)
-            | (8 * part5)
-        )
-        sknum8 &= 0xFFFFFF  # Keep 24-bit
-
-    # Step 4: LFSR with secret key — 32 iterations
-    combined_key = k4 << 0x18 | k3 << 0x10 | k1 | k2 << 8
-    for j in range(0x20):
-        bit = (combined_key >> j) & 1
-        lsb = sknum8 & 1
-        feedback = bit ^ lsb
-
-        sknum8_prev = sknum8
-        sknum8 = (feedback << 0x17) | (sknum8 >> 1)
-
-        part1 = ((sknum8 & 0x100000) >> 0x14) ^ ((sknum8_prev & 0x800000) >> 0x17)
-        part2 = ((sknum8 >> 1 & 0x8000) >> 0xF) ^ ((sknum8_prev & 0x800000) >> 0x17)
-        part3 = ((sknum8 >> 1 & 0x1000) >> 0xC) ^ ((sknum8_prev & 0x800000) >> 0x17)
-        part4 = ((sknum8 >> 1 & 0x20) >> 5) ^ ((sknum8_prev & 0x800000) >> 0x17)
-        part5 = ((sknum8 >> 1 & 0x8) >> 3) ^ ((sknum8_prev & 0x800000) >> 0x17)
-
-        sknum8 = (
-            (sknum8 & 0xEF6FD7)
-            | (part1 << 0x14)
-            | (part2 << 0xF)
-            | (part3 << 0xC)
-            | (0x20 * part4)
-            | (8 * part5)
-        )
-        sknum8 &= 0xFFFFFF
-
-    # Step 5: Extract final 24-bit result
-    result = (
-        (sknum8 & 0xF0000) >> 0x10
-        | 0x10 * (sknum8 & 0xF)
-        | ((sknum8 & 0xF00000) >> 0x14 | (sknum8 & 0xF000) >> 8) << 8
-        | (sknum8 & 0xFF0) >> 4 << 0x10
-    )
-
-    return result & 0xFFFFFF
+    # SDD SecAlg.dll output byte mangling
+    a = ((r >> 8) & 0xF0) | ((r >> 20) & 0xFF)
+    b = ((r >> 4) & 0xFF) << 8
+    c = ((r >> 16) & 0x0F) | (((r & 0xFF) << 4) & 0xFF)
+    return (((a + b) << 8) + c) & 0xFFFFFF
 
 
 def compute_key_from_string(seed_bytes: bytes, key_string: str) -> bytes:

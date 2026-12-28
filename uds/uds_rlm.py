@@ -679,71 +679,30 @@ FORD_KEY_BAG = [
 
 
 def _ford_keygen_mk1(seed: int, k0: int, k1: int, k2: int, k3: int, k4: int) -> int:
-    """Ford KeyGenMkI — 24-bit LFSR seed->key algorithm."""
-    sknum13 = (seed >> 0x10) & 0xFF
-    b2 = (seed >> 8) & 0xFF
-    b3 = seed & 0xFF
+    """Ford KeyGenMkI - 24-bit LFSR seed->key algorithm (corrected 2026-12-28).
 
-    sknum6 = (sknum13 << 0x10) + (b2 << 8) + b3
-    sknum7 = (
-        (sknum6 & 0xFF0000) >> 0x10
-        | (sknum6 & 0xFF00)
-        | k0 << 0x18
-        | (sknum6 & 0xFF) << 0x10
-    )
-    sknum7 &= 0xFFFFFFFF
-
-    sknum8 = 0xC541A9  # LFSR initial state
-
-    for i in range(0x20):
-        bit = (sknum7 >> i) & 1
-        lsb = sknum8 & 1
-        feedback = bit ^ lsb
-        prev = sknum8
-        sknum8 = (feedback << 0x17) | (sknum8 >> 1)
-        p1 = ((sknum8 & 0x100000) >> 0x14) ^ ((prev & 0x800000) >> 0x17)
-        p2 = ((sknum8 >> 1 & 0x8000) >> 0xF) ^ ((prev & 0x800000) >> 0x17)
-        p3 = ((sknum8 >> 1 & 0x1000) >> 0xC) ^ ((prev & 0x800000) >> 0x17)
-        p4 = ((sknum8 >> 1 & 0x20) >> 5) ^ ((prev & 0x800000) >> 0x17)
-        p5 = ((sknum8 >> 1 & 0x8) >> 3) ^ ((prev & 0x800000) >> 0x17)
-        sknum8 = (
-            (sknum8 & 0xEF6FD7)
-            | (p1 << 0x14)
-            | (p2 << 0xF)
-            | (p3 << 0xC)
-            | (0x20 * p4)
-            | (8 * p5)
-        )
-        sknum8 &= 0xFFFFFF
-
-    combined = k4 << 0x18 | k3 << 0x10 | k1 | k2 << 8
-    for j in range(0x20):
-        bit = (combined >> j) & 1
-        lsb = sknum8 & 1
-        feedback = bit ^ lsb
-        prev = sknum8
-        sknum8 = (feedback << 0x17) | (sknum8 >> 1)
-        p1 = ((sknum8 & 0x100000) >> 0x14) ^ ((prev & 0x800000) >> 0x17)
-        p2 = ((sknum8 >> 1 & 0x8000) >> 0xF) ^ ((prev & 0x800000) >> 0x17)
-        p3 = ((sknum8 >> 1 & 0x1000) >> 0xC) ^ ((prev & 0x800000) >> 0x17)
-        p4 = ((sknum8 >> 1 & 0x20) >> 5) ^ ((prev & 0x800000) >> 0x17)
-        p5 = ((sknum8 >> 1 & 0x8) >> 3) ^ ((prev & 0x800000) >> 0x17)
-        sknum8 = (
-            (sknum8 & 0xEF6FD7)
-            | (p1 << 0x14)
-            | (p2 << 0xF)
-            | (p3 << 0xC)
-            | (0x20 * p4)
-            | (8 * p5)
-        )
-        sknum8 &= 0xFFFFFF
-
-    return (
-        (sknum8 & 0xF0000) >> 0x10
-        | 0x10 * (sknum8 & 0xF)
-        | ((sknum8 & 0xF00000) >> 0x14 | (sknum8 & 0xF000) >> 8) << 8
-        | (sknum8 & 0xFF0) >> 4 << 0x10
-    ) & 0xFFFFFF
+    Matches SDD SecAlg.dll legacy selector-0x20 transform (FUN_100011e0) and
+    the NNV505100 PCM 0x27 handler. Known vector: seed 0x123456, "COLIN" -> 0x811B7F.
+    """
+    s = seed & 0xFFFFFF
+    s0, s1, s2 = (s >> 16) & 0xFF, (s >> 8) & 0xFF, s & 0xFF
+    x = ((k0 & 0xFF) << 24) | (s2 << 16) | (s1 << 8) | s0
+    d = (k1 & 0xFF) | ((k2 & 0xFF) << 8) | ((k3 & 0xFF) << 16) | ((k4 & 0xFF) << 24)
+    r = 0xC541A9
+    for _ in range(64):
+        fb = (x ^ r) & 1
+        r >>= 1
+        if fb:
+            r = (r | 0x800000) ^ 0x109028
+        carry = d & 1
+        d >>= 1
+        x >>= 1
+        if carry:
+            x |= 0x80000000
+    a = ((r >> 8) & 0xF0) | ((r >> 20) & 0xFF)
+    b = ((r >> 4) & 0xFF) << 8
+    c = ((r >> 16) & 0x0F) | (((r & 0xFF) << 4) & 0xFF)
+    return (((a + b) << 8) + c) & 0xFFFFFF
 
 
 def ford_compute_key_bytes(seed_bytes: bytes, key_bytes: bytes) -> bytes:
