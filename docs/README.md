@@ -1,5 +1,6 @@
 # Discovery 3 project documentation
 
+- [OBD dongle PCB, 28 Dec](D3-OBD-DONGLE-PCB-2026-12-28.md) — ESP32-WROVER-E dual-CAN OBD dongle: complete 42-part schematic, 67 x 50 mm 2-layer layout, routed, DRC 0, Gerber/BOM/placement in `dongle\2026-12-28-pcb\`.
 - [Gearbox F cascade, 23 Dec](GEARBOX-F-CASCADE.md) — repeating CAN transition, corrected RPM candidate and SDD TCM evidence. Supersedes the RPM and TCM availability notes below.
 - [Lessons: capture analysis and static search misses (2026-12-23)](LESSONS-CAPTURE-ANALYSIS-2026-12-23.md) — why the cascade was missed and checks to apply before the next investigation.
 - [TCM SDD DIDs (2026-12-23)](TCM-SDD-DIDS-2026-12-23.md) — extracted TCM diagnostic address, live-data DID list and fault-code classes for the next read-only vehicle session.
@@ -7,7 +8,12 @@
 - [CAN cascade frame decode (2026-12-23)](CAN-CASCADE-FRAME-DECODE-2026-12-23.md) — 071C0AA0/0979BAB0 byte patterns and fault-window comparison.
 - [Valve calibration map block (2026-12-23)](VALVE-CALIBRATION-MAP-BLOCK-2026-12-23.md) — VCV/PCV descriptor addresses, pointers and 50-cycle override candidate.
 - [L319 SDD available systems (2026-12-24)](L319-SDD-AVAILABLE-SYSTEMS-2026-12-24.md) — complete MY05 EXML module target/rate table, ATCM vs TCCM correction, and read methods.
-- [P0087 reaction-mask investigation (2026-12-26)](P0087-REACTION-MASK-INVESTIGATION-2026-12-26.md) — candidate calibration mask separating DTC/monitor from master reaction flag.
+- [P0087 reaction-mask investigation (2026-12-26)](P0087-REACTION-MASK-INVESTIGATION-2026-12-26.md) - candidate calibration mask separating DTC/monitor from master reaction flag.
+- [PCM valve pulse test via UDS 0x2F (2026-12-28)](PCM-VALVE-PULSE-IOCTL-2026-12-28.md) - VCV/PCV override DIDs, 0x7FBBED gate, and pcm_valve_pulse.py.
+- [PCM 0x2F gate bypass options (2026-12-29)](PCM-2F-GATE-BYPASS-OPTIONS-20261229.md) - ranked UDS/firmware routes, gate access evidence, candidate bench-only patch, and unresolved 0x2E/RID traces.
+- [PCM UDS 0x27 security path (2026-12-28)](PCM-27-SECURITY-UNLOCK-PATH-20261228.md) - static level-1 seed/key path, missing low-memory secret, security gates, and programming-session limits.
+- [PCM full flash read methods (2026-12-28)](PCM-FLASH-READ-METHODS-20261228.md) - compares UDS, SDD upload, aftermarket OBD tools, BDM, external flash, and calibration-file evidence.
+- [Fresh calibration identity analysis (2026-12-28)](FRESH-CALIBRATION-IDENTITY-ANALYSIS-20261228.md) - F124 descriptor/callback, block-5 source, bench/image mismatch, and next applicability steps.
 
 ## Latest PCM P0087 and rail-pressure findings (2026-12-21)
 
@@ -62,3 +68,7 @@
 - [SDD runtime and flash recovery (2026-12-19)](SDD-RUNTIME-AND-FLASH-RECOVERY-2026-12-19.md)
 - [PCM flash reimplementation plan (2026-12-20)](PCM-FLASH-REIMPLEMENTATION-PLAN-2026-12-20.md)
 - [PSA SID201 rail lead (2026-12-19)](PSA-SID201-RAIL-LEAD-2026-12-19.md)
+- [NNS505550 calibration extracted + patched candidates (2026-12-29)](NNS505550-CALIBRATION-EXTRACT-AND-PATCH-20261229.md) - SDD VMDK VBF, cal diff, P0087-mask and leniency patched CAL VBFs.
+
+## Research scope
+These notes record bench-only reverse engineering of a spare L319 PCM. They are not instructions for making a vehicle road-legal or for defeating safety or emissions systems; several sections describe hypothetical experiments that should only be considered on an isolated bench unit after a full backup. Vehicle identifiers (VIN, serial) and SDD security constant values have been withheld from this public copy.
