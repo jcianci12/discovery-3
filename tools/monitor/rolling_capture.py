@@ -54,7 +54,13 @@ DTC_SERVICES = {0x43, 0x47, 0x4A, 0x59}  # OBD modes 03/07/0A positive, UDS 0x59
 #   4926 temperature-like byte 0x7FBE93 -> used by D564 map axis (1 byte)
 # Rejected with 7F 22 31: 03C2, 03C3, 03DC, F423, 0376, 0377, 1670, 12D4,
 # 0324, 041F, F40A, 12D5, 12D3.
-FUEL_DIDS = ["1297", "1298", "168E", "4926"]
+FUEL_DIDS = ["1297", "1298", "168E", "4926", "F405"]
+
+# RLM (EAS) read DIDs polled via 29-bit UDS 0x22 on request 0x18DA2BF1 / resp 0x18DAF12B
+EAS_DIDS = ["3B03", "3B04", "3B05", "3B06", "3B35", "3B36", "3B37", "3B38", "3B07", "D11C", "3B51"]
+LIVE_PIDS = ["23", "0C", "05", "5C", "0B", "0F", "10", "11", "42", "0D"]
+TCM_DIDS = ["1FE8", "1FE9", "1E1F", "1E12"]
+TAB_NAMES = ["Monitor", "EAS", "Lift"]
 
 # NNV505100 D564 base map (0x84A480), axes 0x840A06 (RPM) x 0x840F53
 # (temperature-like 0x7FBE92). Used by the state-2/idle target candidate.
@@ -161,6 +167,300 @@ def sparkline(values, width=48):
     if hi == lo:
         return levels[3] * len(vals)
     return "".join(levels[min(7, int((v - lo) / (hi - lo) * 7))] for v in vals)
+
+
+def render_monitor_tab(tele, ui, args, hist_len, known_ids_n, events, active_state):
+    """Tab 1 - grouped live engine / fuel / air / transmission / EAS / DTC view."""
+    from rich.console import Group
+    from rich.panel import Panel
+    from rich.table import Table
+
+    status = "CAPTURE" if active_state else "ARMED"
+    header = Table.grid(expand=True)
+    header.add_column(justify="left")
+    header.add_column(justify="right")
+    header.add_row(
+        "[bold cyan]LilyGO rolling CAN[/bold cyan]",
+        f"{args.port} @ {args.speed} kbps | {tele.get('mode', '')} | [bold yellow]{status}[/bold yellow]",
+    )
+    header.add_row(
+        f"history={hist_len} frames ({args.seconds:.0f}s) | session frames={tele.get('rows', 0)} | known IDs={known_ids_n}",
+        f"post={args.post:.0f}s | drop={args.seconds:.0f}s | keys 1-3 tabs, d=codes, c=clear",
+    )
+
+    def mk(title, rows):
+        tb = Table(title=title, show_header=True, expand=True)
+        tb.add_column("Signal", style="cyan", no_wrap=True)
+        tb.add_column("Value", justify="right")
+        tb.add_column("Trend")
+        for r in rows:
+            tb.add_row(*r)
+        return tb
+
+    def fv(v, fmt=".1f", suf=""):
+        if isinstance(v, (int, float)):
+            return format(v, fmt) + suf
+        return "--"
+
+    rpm = tele.get("rpm") if tele.get("rpm") is not None else tele.get("obd_rpm")
+
+    engine_t = mk(
+        "Engine",
+        [
+            ("RPM", f"{rpm:.0f}" if rpm is not None else "--", sparkline(tele.get("rpm_hist", []))),
+            ("Coolant PID 05 / DID F405", fv(tele.get("coolant_c"), ".0f", " C"), ""),
+            ("Oil temp PID 5C", fv(tele.get("oil_c"), ".0f", " C"), ""),
+            ("Battery PID 42", fv(tele.get("volts"), ".2f", " V"), ""),
+            ("Throttle PID 11", fv(tele.get("tps_pct"), ".1f", " %"), ""),
+            ("Veh speed PID 0D", fv(tele.get("speed_kph"), ".0f", " km/h"), ""),
+        ],
+    )
+
+    rail = tele.get("rail_kpa")
+    calc_sp = calc_d564_setpoint_bar(rpm, tele.get("temp_like"))
+    fuel_t = mk(
+        "Fuel",
+        [
+            ("Rail pressure PID 23", f"{rail / 100:.1f} bar" if rail is not None else "--", ""),
+            ("Calc rail SP D564 base", f"{calc_sp:.1f} bar" if calc_sp is not None else "--", ""),
+            ("Fuel temp DID 168E", fv(tele.get("fuel_temp_c"), ".1f", " C"), ""),
+            ("PCV duty DID 1297", fv(tele.get("pcv16_pct"), ".1f", " %"), ""),
+            ("VCV duty DID 1298", fv(tele.get("vcv16_pct"), ".1f", " %"), ""),
+            ("Temp-like DID 4926", str(tele.get("temp_like")) if tele.get("temp_like") is not None else "--", ""),
+        ],
+    )
+
+    air_t = mk(
+        "Air intake",
+        [
+            ("MAP PID 0B", fv(tele.get("map_kpa"), ".0f", " kPa"), ""),
+            ("Intake air temp PID 0F", fv(tele.get("iat_c"), ".0f", " C"), ""),
+            ("MAF PID 10", fv(tele.get("maf"), ".1f", " g/s"), ""),
+        ],
+    )
+
+    tcm = tele.get("tcm", {}) or {}
+
+    def tcm_byte(did):
+        b = tcm.get(did)
+        return b[0] if b else None
+
+    gear_eng = tcm_byte("1E1F")
+    gear_cmd = tcm_byte("1E12")
+    toil = tcm_byte("1FE8")
+    tcm_temp = tcm_byte("1FE9")
+    trans_t = mk(
+        "Transmission (TCM)",
+        [
+            ("Gear engaged 1E1F", f"0x{gear_eng:02X}" if gear_eng is not None else "--", ""),
+            ("Gear commanded 1E12", f"0x{gear_cmd:02X}" if gear_cmd is not None else "--", ""),
+            ("Trans oil temp 1FE8", f"{toil} (cand {toil - 40} C)" if toil is not None else "--", ""),
+            ("TCM module temp 1FE9", f"{tcm_temp} (cand {tcm_temp - 40} C)" if tcm_temp is not None else "--", ""),
+        ],
+    )
+
+    c979 = tele.get("cascade_0979")
+    beh_t = mk(
+        "Engine behaviour / cascade",
+        [
+            ("071C0AA0 status", str(tele.get("cascade")) if tele.get("cascade") else "--", ""),
+            ("071C0AA0 bytes", tele.get("cascade_071c_raw", "--"), ""),
+            ("0979BAB0 b0/b3/b7/gear", (f"{c979['b0']:02X}/{c979['b3']:02X}/{c979['b7']:02X}/{c979['gear_nibble']:X}" if c979 else "--"), ""),
+            ("Coolant raw CAN b3", str(tele.get("cool_raw")) if tele.get("cool_raw") is not None else "--", sparkline(tele.get("cool_hist", []))),
+            ("Compressor 17B80030", f"0x{tele['comp']:02X}" if tele.get("comp") is not None else "--", ""),
+            ("EAS mode 17CCE6A0 b3", f"0x{tele['eas_mode']:02X}" if tele.get("eas_mode") is not None else "--", ""),
+        ],
+    )
+
+    eas_tbl = Table(title="Suspension heights (CAN 12E9E6A0 raw)", show_header=True, expand=True)
+    eas_tbl.add_column("Corner", style="cyan")
+    eas_tbl.add_column("Raw", justify="right")
+    eas_tbl.add_column("Trend")
+    heights = tele.get("heights")
+    for idx, lbl in enumerate(("FL", "FR", "RL", "RR")):
+        val = str(heights[idx]) if heights else "--"
+        trend = sparkline(tele.get("fl_hist", [])) if idx == 0 else (sparkline(tele.get("rl_hist", [])) if idx == 2 else "")
+        eas_tbl.add_row(lbl, val, trend)
+
+    pcm_codes = tele.get("dtc_pcm")
+    tcm_codes = tele.get("dtc_tcm")
+    dtc_lines = [
+        "PCM: " + (", ".join(pcm_codes) if pcm_codes else "(not read - press d)"),
+        "TCM: " + (", ".join(tcm_codes) if tcm_codes else "(not read - press d)"),
+    ]
+    dtc_panel = Panel(
+        "\n".join(dtc_lines),
+        title="Stored codes (d = read, c = clear: press twice)",
+        border_style="red",
+    )
+
+    recent_tbl = Table(title="Recent frames", show_header=True, expand=True)
+    recent_tbl.add_column("Time")
+    recent_tbl.add_column("ID")
+    recent_tbl.add_column("Data")
+    for fr in list(tele.get("recent", []))[-5:]:
+        recent_tbl.add_row(
+            dt.datetime.fromtimestamp(fr["host_ts"]).strftime("%H:%M:%S.%f")[:-3],
+            "0x" + fr["id"],
+            " ".join(f"{b:02X}" for b in fr["data"]),
+        )
+
+    ev = Panel(
+        "\n".join(events) if events else "(armed; no triggers yet)",
+        title="Events / triggers",
+        border_style="dim",
+    )
+
+    left = Group(engine_t, fuel_t, air_t)
+    right = Group(trans_t, beh_t, eas_tbl)
+    grid = Table.grid(expand=True)
+    grid.add_column(ratio=1)
+    grid.add_column(ratio=1)
+    grid.add_row(left, right)
+    return Group(
+        tab_bar(ui),
+        Panel(header, title="LilyGO rolling CAN capture", border_style="cyan"),
+        grid,
+        dtc_panel,
+        recent_tbl,
+        ev,
+    )
+
+
+def tab_bar(ui):
+    from rich.panel import Panel
+    cells = []
+    for i, n in enumerate(TAB_NAMES):
+        label = f" {i + 1} {n} "
+        cells.append(f"[reverse]{label}[/reverse]" if i == ui.get("tab", 0) else label)
+    return Panel("".join(cells), border_style="dim", padding=(0, 1))
+
+
+def _eas_u16(tele, did):
+    b = tele.get("eas", {}).get(did)
+    if not b or len(b) < 2:
+        return None
+    return int.from_bytes(bytes(b[:2]), "big")
+
+
+def _eas_u8(tele, did):
+    b = tele.get("eas", {}).get(did)
+    return b[0] if b else None
+
+
+def render_eas_tab(tele, ui):
+    from rich.console import Group
+    from rich.panel import Panel
+    from rich.table import Table
+
+    heights = tele.get("heights") or (None, None, None, None)
+    t = Table(
+        title="EAS corner heights / calibration offsets (RLM UDS 0x22, read-only)",
+        show_header=True,
+        expand=True,
+    )
+    t.add_column("Corner", style="cyan")
+    t.add_column("Height mm", justify="right")
+    t.add_column("DID raw", justify="right")
+    t.add_column("CAN raw", justify="right")
+    t.add_column("Offset mm", justify="right")
+    t.add_column("Offset raw", justify="right")
+    rows = (
+        ("FL", "3B03", "3B35"),
+        ("FR", "3B04", "3B36"),
+        ("RL", "3B05", "3B37"),
+        ("RR", "3B06", "3B38"),
+    )
+    for i, (lbl, hd, od) in enumerate(rows):
+        hr = _eas_u16(tele, hd)
+        orr = _eas_u16(tele, od)
+        can = heights[i] if i < len(heights) else None
+        t.add_row(
+            lbl,
+            f"{hr - 200}" if hr is not None else "--",
+            f"0x{hr:04X}" if hr is not None else "--",
+            str(can) if can is not None else "--",
+            f"{orr - 200:+d}" if orr is not None else "--",
+            f"0x{orr:04X}" if orr is not None else "--",
+        )
+    pr = _eas_u16(tele, "3B07")
+    tc = _eas_u8(tele, "D11C")
+    md = _eas_u8(tele, "3B51")
+    g = Table.grid(expand=True)
+    g.add_column()
+    g.add_column(justify="right")
+    g.add_row("Pressure DID 3B07", f"{pr} kPa" if pr is not None else "--")
+    g.add_row("Compressor temp DID D11C", f"{tc - 40} C" if tc is not None else "--")
+    g.add_row("ECU operational mode DID 3B51", f"0x{md:02X}" if md is not None else "--")
+    g.add_row(
+        "EAS mode CAN 17CCE6A0 b3",
+        f"0x{tele['eas_mode']:02X}" if tele.get("eas_mode") is not None else "--",
+    )
+    g.add_row("EAS security", "level 1 not attempted (see EAS plan doc)")
+    return Group(tab_bar(ui), t, Panel(g, border_style="cyan"))
+
+
+def render_lift_tab(tele, ui):
+    from rich.console import Group
+    from rich.panel import Panel
+    from rich.table import Table
+
+    presets = (
+        ("Sky Rocket", 75),
+        ("Off Road", 55),
+        ("One Inch Lift", 25),
+        ("Aesthetic Lift", 15),
+        ("Disengaged", 0),
+        ("Highway Drop", -15),
+        ("One Inch Drop", -25),
+        ("Super Drop", -35),
+    )
+    lift = ui.get("lift_mm", 0)
+    pt = Table(title="xLifter-style lift presets (preview only)", show_header=True, expand=True)
+    pt.add_column("Preset")
+    pt.add_column("Delta mm", justify="right")
+    pt.add_column("")
+    for name, mm in presets:
+        pt.add_row(
+            name,
+            f"{mm:+d}",
+            "[reverse] selected [/reverse]" if mm == lift else "",
+        )
+    g = Table.grid(expand=True)
+    g.add_column()
+    g.add_column(justify="right")
+    g.add_row("Preview lift", f"{lift:+d} mm")
+    for lbl, od in (("FL", "3B35"), ("FR", "3B36"), ("RL", "3B37"), ("RR", "3B38")):
+        orr = _eas_u16(tele, od)
+        if orr is not None:
+            base = orr - 200
+            g.add_row(f"{lbl} offset base -> target", f"{base:+d} -> {base + lift:+d} mm")
+        else:
+            g.add_row(f"{lbl} offset base -> target", "--")
+    g.add_row("Write path", "DISABLED (read-only build)")
+    return Group(tab_bar(ui), pt, Panel(g, title="Lift target preview", border_style="cyan"))
+
+
+def render_service_tab(tele, ui):
+    from rich.console import Group
+    from rich.panel import Panel
+    from rich.text import Text
+
+    lines = [
+        "SDD suspension calibration reference (static evidence: SA_SuspCalib_05/06, SA_AirCalibration_01/03):",
+        "  3B03-3B06 corner heights: raw - 200 = mm (FL, FR, RL, RR)",
+        "  3B35-3B38 corner offsets: raw - 200 = mm; write 2-byte BE = mm + 200 via 0x2E",
+        "  SA_SuspCalib_05: corrected = offset + measured - ecu_height (3 mm tolerance), then 3B5A state",
+        "  SA_SuspCalib_06: floats 0x383E-41 -> routine 0x301D (poll 31 03 30 1D, expect 0x20) -> read 0x3824/2E/30/2F",
+        "  Air 01: valve IOControls 3B29 FL / 3B2A FR / 3B2B RL / 3B2C RR / 3B2D reservoir / 3B2E exhaust / 3B2F-3B30 crosslink (2F DID 03 pos)",
+        "  Air 03: compressor cycle 0x3B42 03 01 ... start / 03 00 ... stop; D11C >= 150 C blocks",
+        "  Arc: IOControl F40C 03 1F 40, write 3B5A=01, IOControl 3B56 03 01 normal / 03 02 high",
+        "  RLM security: SDD Security.exml L319_RLM: DC0031 (77 87 A5 86 A3 prog), DC0032 (78 77 68 6B 53 diag)",
+        "  RLM diagnostic address 0x18DA2BF1 / response 0x18DAF12B (500 kbps, 29-bit)",
+        "",
+        "This build is read-only for EAS; use --poll-eas to poll the read-only RLM DIDs.",
+    ]
+    return Group(tab_bar(ui), Panel(Text("\n".join(lines)), title="Service / calibration reference", border_style="cyan"))
 
 
 def update_telemetry(frame, tele):
@@ -408,6 +708,26 @@ def main():
         ),
     )
     ap.add_argument(
+        "--poll-eas",
+        type=float,
+        default=0.0,
+        metavar="SECONDS",
+        help=(
+            "actively poll RLM EAS read DIDs (3B03-3B06 heights, 3B35-3B38 offsets, "
+            "3B07 pressure, D11C compressor temp, 3B51 mode) on 0x18DA2BF1 every SECONDS"
+        ),
+    )
+    ap.add_argument(
+        "--poll-tcm",
+        type=float,
+        default=0.0,
+        metavar="SECONDS",
+        help=(
+            "actively poll TCM read DIDs (1FE8 trans oil temp, 1FE9 TCM temp, "
+            "1E1F gear engaged, 1E12 gear commanded) on 0x18DA18F1 every SECONDS"
+        ),
+    )
+    ap.add_argument(
         "--diag-only",
         action="store_true",
         help="send 'filter diag' so only diagnostic response frames are printed; keeps UDS polling responsive",
@@ -456,6 +776,8 @@ def main():
             or args.poll_pcm > 0
             or args.poll_live > 0
             or args.poll_fuel > 0
+            or args.poll_eas > 0
+            or args.poll_tcm > 0
         )
         else "listen-only",
         "rows": 0,
@@ -474,6 +796,18 @@ def main():
         "trans": None,
         "eas_mode": None,
         "heights": None,
+        "eas": {},
+        "tcm": {},
+        "coolant_c": None,
+        "oil_c": None,
+        "volts": None,
+        "tps_pct": None,
+        "speed_kph": None,
+        "map_kpa": None,
+        "iat_c": None,
+        "maf": None,
+        "dtc_pcm": None,
+        "dtc_tcm": None,
         "rpm_hist": deque(maxlen=80),
         "cool_hist": deque(maxlen=80),
         "fl_hist": deque(maxlen=80),
@@ -481,6 +815,7 @@ def main():
         "recent": deque(maxlen=7),
     }
     events = deque(maxlen=8)
+    ui = {"tab": 0, "lift_mm": 0}
 
     def log_event(msg):
         line = f"{dt.datetime.now().strftime('%H:%M:%S')} {msg}"
@@ -489,141 +824,8 @@ def main():
             print(msg)
 
     def render_dashboard(active_state):
-        status = "CAPTURE" if active_state else "ARMED"
-        header = Table.grid(expand=True)
-        header.add_column(justify="left")
-        header.add_column(justify="right")
-        header.add_row(
-            "[bold cyan]LilyGO rolling CAN[/bold cyan]",
-            f"{args.port} @ {args.speed} kbps | {tele['mode']} | [bold yellow]{status}[/bold yellow]",
-        )
-        header.add_row(
-            f"history={len(hist)} frames ({args.seconds:.0f}s) | session frames={tele['rows']} | known IDs={len(known_ids)}",
-            f"post={args.post:.0f}s | drop={args.seconds:.0f}s",
-        )
-
-        engine = Table(title="Engine / behaviour", show_header=True, expand=True)
-        engine.add_column("Signal", style="cyan", no_wrap=True)
-        engine.add_column("Value", justify="right")
-        engine.add_column("Recent trend")
-        rpm = tele["rpm"] if tele.get("rpm") is not None else tele.get("obd_rpm")
-        engine.add_row(
-            "RPM candidate 17BDFFE0" if tele.get("rpm") is not None else "RPM OBD",
-            f"{rpm:.0f}" if rpm is not None else "--",
-            sparkline(tele["rpm_hist"]),
-        )
-        state = tele.get("cascade")
-        engine.add_row("071C0AA0 status (raw)", str(state) if state else "--", "")
-        engine.add_row(
-            "071C0AA0 bytes / 0xC0 candidate",
-            f"{tele.get('cascade_071c_raw', '--')} / {tele.get('cascade_071c_fault_candidate', '--')}",
-            "",
-        )
-        c979 = tele.get("cascade_0979")
-        engine.add_row(
-            "0979BAB0 b0 / b3 / b7 / gear nibble",
-            (
-                f"{c979['b0']:02X} / {c979['b3']:02X} / {c979['b7']:02X} / "
-                f"{c979['gear_nibble']:X}"
-            )
-            if c979
-            else "--",
-            "",
-        )
-        rail = tele.get("rail_kpa")
-        engine.add_row(
-            "Rail pressure PID 0x23",
-            f"{rail / 1000:.1f} bar" if rail is not None else "--",
-            "",
-        )
-        calc_sp = calc_d564_setpoint_bar(rpm, tele.get("temp_like"))
-        engine.add_row(
-            "Calc rail SP (D564 base est.)",
-            f"{calc_sp:.1f} bar" if calc_sp is not None else "--",
-            "",
-        )
-        engine.add_row(
-            "Temp-like DID 4926",
-            str(tele.get("temp_like")) if tele.get("temp_like") is not None else "--",
-            "",
-        )
-        vcv16 = tele.get("vcv16_pct")
-        engine.add_row(
-            "VCV DID 1298",
-            f"{vcv16:.1f}%" if vcv16 is not None else "--",
-            "",
-        )
-        pcv16 = tele.get("pcv16_pct")
-        engine.add_row(
-            "PCV DID 1297",
-            f"{pcv16:.1f}%" if pcv16 is not None else "--",
-            "",
-        )
-        ftemp = tele.get("fuel_temp_c")
-        engine.add_row(
-            "Fuel temp DID 168E",
-            f"{ftemp:.1f} C" if ftemp is not None else "--",
-            "",
-        )
-        cool = tele["cool_raw"]
-        engine.add_row(
-            "Coolant raw 0x17E80420 b3",
-            str(cool) if cool is not None else "--",
-            sparkline(tele["cool_hist"]),
-        )
-        comp = tele["comp"]
-        engine.add_row(
-            "Compressor 0x17B80030", f"0x{comp:02X}" if comp is not None else "--", ""
-        )
-        trans = tele["trans"]
-        engine.add_row(
-            "Trans 0x17ADBF70 b0", f"0x{trans:02X}" if trans is not None else "--", ""
-        )
-        eas_mode = tele["eas_mode"]
-        engine.add_row(
-            "EAS mode 0x17CCE6A0 b3",
-            f"0x{eas_mode:02X}" if eas_mode is not None else "--",
-            "",
-        )
-
-        eas_tbl = Table(
-            title="EAS corner heights (raw counts)", show_header=True, expand=True
-        )
-        eas_tbl.add_column("Corner", style="cyan")
-        eas_tbl.add_column("Raw", justify="right")
-        eas_tbl.add_column("Recent trend")
-        heights = tele["heights"]
-        for idx, lbl in enumerate(("FL", "FR", "RL", "RR")):
-            val = str(heights[idx]) if heights else "--"
-            if idx == 0:
-                trend = sparkline(tele["fl_hist"])
-            elif idx == 2:
-                trend = sparkline(tele["rl_hist"])
-            else:
-                trend = ""
-            eas_tbl.add_row(lbl, val, trend)
-
-        recent_tbl = Table(title="Recent frames", show_header=True, expand=True)
-        recent_tbl.add_column("Time")
-        recent_tbl.add_column("ID")
-        recent_tbl.add_column("Data")
-        for fr in list(tele["recent"])[-5:]:
-            recent_tbl.add_row(
-                dt.datetime.fromtimestamp(fr["host_ts"]).strftime("%H:%M:%S.%f")[:-3],
-                "0x" + fr["id"],
-                " ".join(f"{b:02X}" for b in fr["data"]),
-            )
-
-        ev = Panel(
-            "\n".join(events) if events else "(armed; no triggers yet)",
-            title="Events / triggers",
-        )
-        return Group(
-            Panel(header, title="LilyGO rolling CAN capture", border_style="cyan"),
-            engine,
-            eas_tbl,
-            recent_tbl,
-            ev,
+        return render_monitor_tab(
+            tele, ui, args, len(hist), len(known_ids), events, active_state
         )
 
     if not args.tui:
@@ -648,6 +850,8 @@ def main():
                 or args.poll_pcm > 0
                 or args.poll_live > 0
                 or args.poll_fuel > 0
+                or args.poll_eas > 0
+                or args.poll_tcm > 0
             )
             else "mode listen",
         )
@@ -698,6 +902,12 @@ def main():
         live_poll_index = 0
         next_fuel_poll = time.time()
         fuel_poll_index = 0
+        next_eas_poll = time.time()
+        eas_poll_index = 0
+        next_tcm_poll = time.time()
+        tcm_poll_index = 0
+        tcm_payload = []
+        tcm_total = None
 
         def save_active(state):
             nonlocal file_counter
@@ -764,8 +974,56 @@ def main():
                                 reasons_q.put("manual Enter")
                             elif ch.lower() == "q":
                                 raise KeyboardInterrupt
+                            elif ch in "123":
+                                ui["tab"] = int(ch) - 1
+                            elif ch == "\t":
+                                ui["tab"] = (ui["tab"] + 1) % len(TAB_NAMES)
+                            elif ch == "\xe0":
+                                ch2 = msvcrt.getwch()
+                                if ui["tab"] == 2:
+                                    if ch2 == "H":
+                                        ui["lift_mm"] = min(75, ui["lift_mm"] + 5)
+                                    elif ch2 == "P":
+                                        ui["lift_mm"] = max(-40, ui["lift_mm"] - 5)
+                            elif ch == "0" and ui["tab"] == 2:
+                                ui["lift_mm"] = 0
+                            elif ch.lower() == "d":
+                                ui["want_dtc_read"] = True
+                            elif ch.lower() == "c":
+                                nowc = time.time()
+                                if nowc <= ui.get("clear_arm_until", 0):
+                                    ui["want_dtc_clear"] = True
+                                    ui["clear_arm_until"] = 0
+                                else:
+                                    ui["clear_arm_until"] = nowc + 3.0
+                                    log_event("CLEAR armed: press c again within 3 s")
                     except ImportError:
                         pass
+
+                if args.tui and ui.pop("want_dtc_read", False):
+                    ser.write(b"tx 18DA10F1 03 19 02 FF 00 00 00 00\n")
+                    ser.flush()
+                    pcm_payload = []
+                    pcm_total = None
+                    ser.write(b"tx 18DA18F1 03 19 02 FF 00 00 00 00\n")
+                    ser.flush()
+                    tcm_payload = []
+                    tcm_total = None
+                    ui["dtc_read_pending"] = True
+                    ui["dtc_pending_until"] = time.time() + 2.0
+                    log_event("DTC read sent (PCM 0x10 + TCM 0x18)")
+
+                if args.tui and ui.pop("want_dtc_clear", False):
+                    ser.write(b"tx 18DA10F1 03 14 FF FF 00 00 00 00\n")
+                    ser.flush()
+                    ser.write(b"tx 18DA18F1 03 14 FF FF 00 00 00 00\n")
+                    ser.flush()
+                    tele["dtc_pcm"] = None
+                    tele["dtc_tcm"] = None
+                    log_event("DTC clear sent (PCM + TCM)")
+
+                if args.tui and ui.get("dtc_read_pending") and now > ui.get("dtc_pending_until", 0):
+                    ui["dtc_read_pending"] = False
 
                 # active OBD DTC polling (mode 03 / 07 alternating) if requested
                 if args.poll_dtc > 0 and now >= next_poll:
@@ -784,7 +1042,7 @@ def main():
 
                 # active PCM OBD live poll: PID 0x23 rail pressure, PID 0x0C RPM
                 if args.poll_live > 0 and now >= next_live_poll:
-                    pid = "23" if live_poll_index % 2 == 0 else "0C"
+                    pid = LIVE_PIDS[live_poll_index % len(LIVE_PIDS)]
                     ser.write(f"tx 18DA10F1 02 01 {pid} 00 00 00 00 00\n".encode())
                     ser.flush()
                     live_poll_index += 1
@@ -799,6 +1057,26 @@ def main():
                     ser.flush()
                     fuel_poll_index += 1
                     next_fuel_poll = now + args.poll_fuel
+
+                # active RLM (EAS) read-only DID poll via UDS 0x22
+                if args.poll_eas > 0 and now >= next_eas_poll:
+                    did = EAS_DIDS[eas_poll_index % len(EAS_DIDS)]
+                    ser.write(
+                        f"tx 18DA2BF1 03 22 {did[:2]} {did[2:]} 00 00 00 00\n".encode()
+                    )
+                    ser.flush()
+                    eas_poll_index += 1
+                    next_eas_poll = now + args.poll_eas
+
+                # active TCM read-only DID poll via UDS 0x22
+                if args.poll_tcm > 0 and now >= next_tcm_poll:
+                    did = TCM_DIDS[tcm_poll_index % len(TCM_DIDS)]
+                    ser.write(
+                        f"tx 18DA18F1 03 22 {did[:2]} {did[2:]} 00 00 00 00\n".encode()
+                    )
+                    ser.flush()
+                    tcm_poll_index += 1
+                    next_tcm_poll = now + args.poll_tcm
 
                 # raw-line matches (regex) and direct code text
                 for line in drain(lines_q):
@@ -832,11 +1110,30 @@ def main():
                     # active PCM OBD live response single frame (0x41 service)
                     if args.poll_live > 0 and f["id"] == "18DAF110" and f["data"]:
                         d = f["data"]
-                        if (d[0] & 0xF0) == 0x00 and len(d) >= 5 and d[1] == 0x41:
-                            if d[2] == 0x23:
-                                tele["rail_kpa"] = ((d[3] << 8) | d[4]) * 10
-                            elif d[2] == 0x0C:
-                                tele["obd_rpm"] = ((d[3] << 8) | d[4]) / 4.0
+                        if (d[0] & 0xF0) == 0x00 and len(d) >= 4 and d[1] == 0x41:
+                            pid = d[2]
+                            plen = (d[0] & 0x0F) - 2
+                            data = d[3 : 3 + plen]
+                            if pid == 0x23 and len(data) >= 2:
+                                tele["rail_kpa"] = ((data[0] << 8) | data[1]) * 10
+                            elif pid == 0x0C and len(data) >= 2:
+                                tele["obd_rpm"] = ((data[0] << 8) | data[1]) / 4.0
+                            elif pid == 0x05 and len(data) >= 1:
+                                tele["coolant_c"] = data[0] - 40
+                            elif pid == 0x5C and len(data) >= 1:
+                                tele["oil_c"] = data[0] - 40
+                            elif pid == 0x0B and len(data) >= 1:
+                                tele["map_kpa"] = data[0]
+                            elif pid == 0x0F and len(data) >= 1:
+                                tele["iat_c"] = data[0] - 40
+                            elif pid == 0x10 and len(data) >= 2:
+                                tele["maf"] = ((data[0] << 8) | data[1]) / 100.0
+                            elif pid == 0x11 and len(data) >= 1:
+                                tele["tps_pct"] = data[0] * 100.0 / 255.0
+                            elif pid == 0x42 and len(data) >= 2:
+                                tele["volts"] = ((data[0] << 8) | data[1]) / 1000.0
+                            elif pid == 0x0D and len(data) >= 1:
+                                tele["speed_kph"] = data[0]
                     # active PCM UDS 0x22 fuel DID responses (single frame, 0x62 ...)
                     if args.poll_fuel > 0 and f["id"] == "18DAF110" and f["data"]:
                         d = f["data"]
@@ -856,8 +1153,28 @@ def main():
                                 tele["fuel_temp_c"] = body[0] * 1.111111 - 144.0
                             elif did == "4926" and body:
                                 tele["temp_like"] = body[0]
+                            elif did == "F405" and body:
+                                tele["coolant_c"] = body[0] - 40
+                    # active RLM UDS 0x22 EAS DID responses (single frame, 0x62 ...)
+                    if args.poll_eas > 0 and f["id"] == "18DAF12B" and f["data"]:
+                        d = f["data"]
+                        if (d[0] & 0xF0) == 0x00 and len(d) >= 4 and d[1] == 0x62:
+                            did = f"{d[2]:02X}{d[3]:02X}"
+                            n = d[0] & 0x0F
+                            body = d[4 : 1 + n]
+                            if body:
+                                tele["eas"][did] = bytes(body)
+                    # active TCM UDS 0x22 responses (single frame, 0x62 ...)
+                    if args.poll_tcm > 0 and f["id"] == "18DAF118" and f["data"]:
+                        d = f["data"]
+                        if (d[0] & 0xF0) == 0x00 and len(d) >= 4 and d[1] == 0x62:
+                            did = f"{d[2]:02X}{d[3]:02X}"
+                            n = d[0] & 0x0F
+                            body = d[4 : 1 + n]
+                            if body:
+                                tele.setdefault("tcm", {})[did] = bytes(body)
                     # active PCM UDS multi-frame DTC response (0x18DAF110)
-                    if args.poll_pcm > 0 and f["id"] == "18DAF110" and f["data"]:
+                    if (args.poll_pcm > 0 or ui.get("dtc_read_pending")) and f["id"] == "18DAF110" and f["data"]:
                         d = f["data"]
                         pci = d[0] & 0xF0
                         if pci == 0x00:
@@ -873,13 +1190,46 @@ def main():
                             pcm_payload.extend(d[1:])
                         if pcm_total is not None and len(pcm_payload) >= pcm_total:
                             payload = pcm_payload[:pcm_total]
-                            for code, ftb, status in parse_uds_dtc_payload(payload):
+                            parsed = parse_uds_dtc_payload(payload)
+                            for code, ftb, status in parsed:
                                 if code in ("P0087", "P2290") and (status & 0x01):
                                     reasons_q.put(
                                         f"PCM DTC {code} ACTIVE status 0x{status:02X}"
                                     )
+                            if ui.get("dtc_read_pending"):
+                                tele["dtc_pcm"] = (
+                                    [f"{c}-{f:02X} st{s:02X}" for c, f, s in parsed]
+                                    if parsed
+                                    else ["(none)"]
+                                )
                             pcm_total = None
                             pcm_payload = []
+
+                    # TCM UDS multi-frame DTC response (0x18DAF118)
+                    if ui.get("dtc_read_pending") and f["id"] == "18DAF118" and f["data"]:
+                        d = f["data"]
+                        pci = d[0] & 0xF0
+                        if pci == 0x00:
+                            n = d[0] & 0x0F
+                            tcm_payload = d[1 : 1 + n]
+                            tcm_total = len(tcm_payload)
+                        elif pci == 0x10:
+                            tcm_total = ((d[0] & 0x0F) << 8) | d[1]
+                            tcm_payload = d[2:8]
+                            ser.write(b"tx 18DA18F1 30 00 00 00 00 00 00 00\n")
+                            ser.flush()
+                        elif pci == 0x20 and tcm_total is not None:
+                            tcm_payload.extend(d[1:])
+                        if tcm_total is not None and len(tcm_payload) >= tcm_total:
+                            payload = tcm_payload[:tcm_total]
+                            parsed = parse_uds_dtc_payload(payload)
+                            tele["dtc_tcm"] = (
+                                [f"{c}-{f:02X} st{s:02X}" for c, f, s in parsed]
+                                if parsed
+                                else ["(none)"]
+                            )
+                            tcm_total = None
+                            tcm_payload = []
 
                 cutoff = now - args.seconds
                 while hist and hist[0]["host_ts"] < cutoff:
@@ -904,7 +1254,13 @@ def main():
                     active = None
 
                 if args.tui and now - last_render >= 0.15:
-                    live.update(render_dashboard(active))
+                    if ui["tab"] == 0:
+                        frame = render_dashboard(active)
+                    elif ui["tab"] == 1:
+                        frame = render_eas_tab(tele, ui)
+                    else:
+                        frame = render_lift_tab(tele, ui)
+                    live.update(frame)
                     last_render = now
 
                 time.sleep(0.02)

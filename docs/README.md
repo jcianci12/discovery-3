@@ -72,3 +72,4 @@
 
 ## Research scope
 These notes record bench-only reverse engineering of a spare L319 PCM. They are not instructions for making a vehicle road-legal or for defeating safety or emissions systems; several sections describe hypothetical experiments that should only be considered on an isolated bench unit after a full backup. Vehicle identifiers (VIN, serial) and SDD security constant values have been withheld from this public copy.
+- [xLifter-type EAS functionality in the TUI - design (2026-12-30)](EAS-TUI-XLIFTER-PLAN-2026-12-30.md) - RLM UDS surface, SDD calibration flows, TUI tab/lift-control plan.
