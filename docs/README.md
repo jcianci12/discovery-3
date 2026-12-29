@@ -1,6 +1,8 @@
 # Discovery 3 project documentation
 
-- [OBD dongle PCB, 28 Dec](D3-OBD-DONGLE-PCB-2026-12-28.md) — ESP32-WROVER-E dual-CAN OBD dongle: complete 42-part schematic, 67 x 50 mm 2-layer layout, routed, DRC 0, Gerber/BOM/placement in `dongle\2026-12-28-pcb\`.
+- [OBD dongle BOM cost, 30 Dec](D3-OBD-DONGLE-BOM-COST-2026-12-30.md) - LCSC prices at qty 10: $12.53 for 23 priced lines; 13 lines dead or missing, 2 out of stock. Hold PCBGOGO send.
+- [OBD dongle production readiness, 30 Dec](D3-OBD-DONGLE-PRODUCTION-READINESS-2026-12-30.md) — EVT-A: CAN shutdown and USB orientation fixed, 53 parts, DRC 0, verified plots; production on hold.
+- [OBD dongle PCB, 28 Dec](D3-OBD-DONGLE-PCB-2026-12-28.md) — design history through the 29 Dec J1 extension; the 30 Dec review supersedes its release status.
 - [Gearbox F cascade, 23 Dec](GEARBOX-F-CASCADE.md) — repeating CAN transition, corrected RPM candidate and SDD TCM evidence. Supersedes the RPM and TCM availability notes below.
 - [Lessons: capture analysis and static search misses (2026-12-23)](LESSONS-CAPTURE-ANALYSIS-2026-12-23.md) — why the cascade was missed and checks to apply before the next investigation.
 - [TCM SDD DIDs (2026-12-23)](TCM-SDD-DIDS-2026-12-23.md) — extracted TCM diagnostic address, live-data DID list and fault-code classes for the next read-only vehicle session.
@@ -73,3 +75,4 @@
 ## Research scope
 These notes record bench-only reverse engineering of a spare L319 PCM. They are not instructions for making a vehicle road-legal or for defeating safety or emissions systems; several sections describe hypothetical experiments that should only be considered on an isolated bench unit after a full backup. Vehicle identifiers (VIN, serial) and SDD security constant values have been withheld from this public copy.
 - [xLifter-type EAS functionality in the TUI - design (2026-12-30)](EAS-TUI-XLIFTER-PLAN-2026-12-30.md) - RLM UDS surface, SDD calibration flows, TUI tab/lift-control plan.
+
