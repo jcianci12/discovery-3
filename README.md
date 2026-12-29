@@ -23,11 +23,7 @@ Published article series: [TekOnline, Discovery 3 CAN Part 10](https://www.tekon
 | `j2534/` | Pass-Thru (J2534) DLL sources: logger and CAN bridge |
 | `tools/` | Static analysis helpers and Ghidra scripts |
 | `docs/` | Decompile notes, capture status, and investigation records (index: `docs/README.md`) |
-| `dongle/` | D3 OBD dongle (ESP32 dual-CAN OBD adapter): EasyEDA snapshot, Gerber/BOM/placement exports, fit-proxy STLs and g-code |
 | `captures/` | Real CAN captures from the vehicle, gzipped where large |
-
-Dongle design docs: [PCB history](docs/D3-OBD-DONGLE-PCB-2026-12-28.md),
-[production readiness review](docs/D3-OBD-DONGLE-PRODUCTION-READINESS-2026-12-30.md).
 
 ## Requirements
 

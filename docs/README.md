@@ -1,8 +1,5 @@
 # Discovery 3 project documentation
 
-- [OBD dongle BOM cost, 30 Dec](D3-OBD-DONGLE-BOM-COST-2026-12-30.md) - LCSC prices at qty 10 with substitutions for 13 dead lines and 2 stock-0 parts: ~$13.97/board. Only J1 OBD plug has no LCSC stock.
-- [OBD dongle production readiness, 30 Dec](D3-OBD-DONGLE-PRODUCTION-READINESS-2026-12-30.md) — EVT-A: CAN shutdown and USB orientation fixed, 53 parts, DRC 0, verified plots; production on hold.
-- [OBD dongle PCB, 28 Dec](D3-OBD-DONGLE-PCB-2026-12-28.md) — design history through the 29 Dec J1 extension; the 30 Dec review supersedes its release status.
 - [Gearbox F cascade, 23 Dec](GEARBOX-F-CASCADE.md) — repeating CAN transition, corrected RPM candidate and SDD TCM evidence. Supersedes the RPM and TCM availability notes below.
 - [Lessons: capture analysis and static search misses (2026-12-23)](LESSONS-CAPTURE-ANALYSIS-2026-12-23.md) — why the cascade was missed and checks to apply before the next investigation.
 - [TCM SDD DIDs (2026-12-23)](TCM-SDD-DIDS-2026-12-23.md) — extracted TCM diagnostic address, live-data DID list and fault-code classes for the next read-only vehicle session.
